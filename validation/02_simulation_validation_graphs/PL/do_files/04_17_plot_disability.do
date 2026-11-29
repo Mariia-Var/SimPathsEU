@@ -62,13 +62,13 @@ twoway (rarea sim_healthDsblLongtermFlag_high ///
 	legend(label(1 "Simulated "))) ///
 (line valid_healthDsblLongtermFlag year, sort color(green) ///
 	legend(label(2 "SILC "))), ///
-	title("Disabled/Long-term Sick ") ///
+	title("Disability/Long-term Sick") ///
 	subtitle("Ages 18-65") ///
 	xtitle("Year", size(small)) ///
 	ytitle("Share", size(small)) ///
 	xlabel(, labsize(small)) ///
 	ylabel(, labsize(small)) ///
-	legend(size(small))  ///
+	legend(size(small) position(6) rows(1))  ///
 	graphregion(color(white)) ///
 	note("Notes: ", size(vsmall)) 
 	
@@ -122,13 +122,13 @@ twoway (rarea sim_healthDsblLongtermFlag_high ///
 	legend(label(3 "Male, SimPaths"))) ///
 (line valid_healthDsblLongtermFlag year if demMaleFlag == 1, sort color(red) ///
 	legend(label(4 "Male, SILC"))), ///
-	title("Disabled/Long-term Sick ") ///
+	title("Disability/Long-term Sick") ///
 	subtitle("Ages 18-65") ///
 	xtitle("Year", size(small)) ///
 	ytitle("Share", size(small)) ///
 	xlabel(, labsize(small)) ///
 	ylabel(, labsize(small)) ///
-	legend(size(small))  ///
+	legend(size(small) position(6) rows(1))  ///
 	graphregion(color(white)) ///
 	note("Notes: ", size(vsmall)) 
 
@@ -215,7 +215,7 @@ foreach vble in "healthDsblLongtermFlag" {
 		xlabel(, labsize(vsmall)) ///
 		ytitle("Share", size(small)) ///
 		xtitle("Year", size(small)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white))
 	
 	twoway (rarea sim_`vble'_2_h sim_`vble'_2_l year, ///
@@ -227,7 +227,7 @@ foreach vble in "healthDsblLongtermFlag" {
 		xlabel(, labsize(vsmall)) ///
 		ytitle("Share", size(small)) ///
 		xtitle("Year", size(small)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white))
 	
 	twoway (rarea sim_`vble'_3_h sim_`vble'_3_l year, ///
@@ -239,7 +239,7 @@ foreach vble in "healthDsblLongtermFlag" {
 		xlabel(, labsize(vsmall)) ///
 		ytitle("Share", size(small)) ///
 		xtitle("Year", size(small)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white)) ///
 	graphregion(color(white))
 	
@@ -252,7 +252,7 @@ foreach vble in "healthDsblLongtermFlag" {
 		xlabel(, labsize(vsmall)) ///
 		ytitle("Share", size(small)) ///
 		xtitle("Year", size(small)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white)) ///
 	graphregion(color(white))
 	
@@ -265,7 +265,7 @@ foreach vble in "healthDsblLongtermFlag" {
 		xlabel(, labsize(vsmall)) ///
 		ytitle("Share", size(small)) ///
 		xtitle("Year", size(small)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white)) ///
 	graphregion(color(white)) 
 	
@@ -279,7 +279,7 @@ foreach vble in "healthDsblLongtermFlag" {
 		xlabel(, labsize(vsmall)) ///
 		ytitle("Share", size(small)) ///
 		xtitle("Year", size(small)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white)) ///
 	graphregion(color(white))
 	
@@ -292,7 +292,7 @@ foreach vble in "healthDsblLongtermFlag" {
 		xlabel(, labsize(vsmall)) ///
 		ytitle("Share", size(small)) ///
 		xtitle("Year", size(small)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white)) ///
 	graphregion(color(white))
 	
@@ -305,7 +305,7 @@ foreach vble in "healthDsblLongtermFlag" {
 		xlabel(, labsize(vsmall)) ///
 		ytitle("Share", size(small)) ///
 		xtitle("Year", size(small)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white)) ///
 	graphregion(color(white))
 	
@@ -326,4 +326,126 @@ graph export ///
 	replace width(2400) height(1350) quality(100)
 
 	
+graph drop _all
+
+
+********************************************************************************
+* 2 : Disability, age 16+, not a student
+********************************************************************************
+
+********************************************************************************
+* 2.1 : Mean values over time, age 16+, not a student
+********************************************************************************
+
+* Prepare validation data
+use year demAge dwt valid_healthDsblLongtermFlag labC4 using ///
+	"$dir_data/${country}-eusilc_validation_sample.dta", clear
+
+keep if demAge >= 16
+keep if labC4 != 2
+
+collapse (mean) valid_healthDsblLongtermFlag [aw = dwt], by(year)
+
+save "$dir_data/temp_valid_stats.dta", replace
+
+* Prepare simulation data
+use year demAge sim_healthDsblLongtermFlag run labC4 using ///
+	"$dir_data/simulation_sample.dta", clear
+
+keep if demAge >= 16
+keep if labC4 != "Student"
+
+collapse (mean) sim_healthDsblLongtermFlag, by(run year)
+
+collapse (mean) sim_healthDsblLongtermFlag ///
+	(sd) sim_healthDsblLongtermFlag_sd = sim_healthDsblLongtermFlag, ///
+	by(year)
+
+gen sim_healthDsblLongtermFlag_high = ///
+	sim_healthDsblLongtermFlag + 1.96*sim_healthDsblLongtermFlag_sd
+gen sim_healthDsblLongtermFlag_low = ///
+	sim_healthDsblLongtermFlag - 1.96*sim_healthDsblLongtermFlag_sd
+
+merge 1:1 year using "$dir_data/temp_valid_stats.dta", keep(3) nogen
+
+* Plot figure
+twoway (rarea sim_healthDsblLongtermFlag_high ///
+	sim_healthDsblLongtermFlag_low year, sort color(blue%20) ///
+	legend(label(1 "Simulated, SimPaths"))) ///
+(line valid_healthDsblLongtermFlag year, sort color(blue) ///
+	legend(label(2 "Observed, SILC"))), ///
+	title("Disability/Long-term Sick") ///
+	xtitle("Year", size(small)) ///
+	ytitle("Share", size(small)) ///
+	xlabel(, labsize(small)) ///
+	ylabel(, labsize(small)) ///
+	legend(size(small) position(6) rows(1))  ///
+	graphregion(color(white)) ///
+	note("Notes: Ages 16+. Students excluded.", size(vsmall))
+
+graph export ///
+"$dir_output_files/disability/validation_${country}_disability_ts_16plus_nonstudent_both.jpg", ///
+	replace width(2400) height(1350) quality(100)
+
+
+********************************************************************************
+* 2.2 : Mean values over time, age 16+, not a student, by gender
+********************************************************************************
+
+* Prepare validation data
+use year demAge dwt valid_healthDsblLongtermFlag demMaleFlag labC4 using ///
+	"$dir_data/${country}-eusilc_validation_sample.dta", clear
+
+keep if demAge >= 16
+keep if labC4 != 2
+
+collapse (mean) valid_healthDsblLongtermFlag [aw = dwt], by(year demMaleFlag)
+
+save "$dir_data/temp_valid_stats.dta", replace
+
+* Prepare simulation data
+use year demAge sim_healthDsblLongtermFlag run demMaleFlag labC4 using ///
+	"$dir_data/simulation_sample.dta", clear
+
+keep if demAge >= 16
+keep if labC4 != "Student"
+
+collapse (mean) sim_healthDsblLongtermFlag, by(run year demMaleFlag)
+
+collapse (mean) sim_healthDsblLongtermFlag ///
+	(sd) sim_healthDsblLongtermFlag_sd = sim_healthDsblLongtermFlag, ///
+	by(year demMaleFlag)
+
+gen sim_healthDsblLongtermFlag_high = sim_healthDsblLongtermFlag + ///
+	1.96*sim_healthDsblLongtermFlag_sd
+
+gen sim_healthDsblLongtermFlag_low = sim_healthDsblLongtermFlag - ///
+	1.96*sim_healthDsblLongtermFlag_sd
+
+merge 1:1 year demMaleFlag using "$dir_data/temp_valid_stats.dta", keep(3) nogen
+
+* Plot figure
+twoway (rarea sim_healthDsblLongtermFlag_high ///
+	sim_healthDsblLongtermFlag_low year if demMaleFlag == 0, ///
+	sort color(blue%20) legend(label(1 "Female, Simulated"))) ///
+(line valid_healthDsblLongtermFlag year if demMaleFlag == 0, sort color(blue) ///
+	legend(label(2 "Female, Observed"))) ///
+	(rarea sim_healthDsblLongtermFlag_high sim_healthDsblLongtermFlag_low ///
+	year if demMaleFlag == 1, sort color(cranberry%20) ///
+	legend(label(3 "Male, Simulated"))) ///
+(line valid_healthDsblLongtermFlag year if demMaleFlag == 1, sort color(cranberry) ///
+	legend(label(4 "Male, Observed"))), ///
+	title("Disability/Long-term Sick") ///
+	xtitle("Year", size(small)) ///
+	ytitle("Share", size(small)) ///
+	xlabel(, labsize(small)) ///
+	ylabel(, labsize(small)) ///
+	legend(size(small) position(6) rows(1))  ///
+	graphregion(color(white)) ///
+	note("Notes: Ages 16+. Students excluded.", size(vsmall))
+
+graph export ///
+"$dir_output_files/disability/validation_${country}_disability_ts_16plus_nonstudent_male_female.jpg", ///
+	replace width(2560) height(1440) quality(100)
+
 graph drop _all

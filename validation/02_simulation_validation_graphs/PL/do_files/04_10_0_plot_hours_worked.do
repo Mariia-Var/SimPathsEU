@@ -96,7 +96,7 @@ twoway (rarea sim_labHrsWorkWeek_high sim_labHrsWorkWeek_low year, sort ///
 	ytitle("Hours per week", size(small)) ///
 	ylabel(,labsize(small)) ///
 	xlabel(,labsize(small)) ///
-	legend(size(small)) ///	
+	legend(size(small) position(6) rows(1)) ///	
 	graphregion(color(white)) ///
 	note("Note: Statistics calculated on sample of working age employed and self-employed individuals.", ///
 	size(vsmall))		
@@ -167,7 +167,7 @@ twoway (rarea sim_labHrsWorkWeek_high sim_labHrsWorkWeek_low year, sort ///
 	ytitle("Hours per week", size(small)) ///
 	ylabel(,labsize(small)) ///
 	xlabel(,labsize(small)) ///
-	legend(size(small)) ///	
+	legend(size(small) position(6) rows(1)) ///	
 	graphregion(color(white)) ///
 	note("Note: Statistics calculated on sample of working age employed and self-employed individuals.", ///
 	size(vsmall))		
@@ -192,7 +192,7 @@ twoway (rarea sim_labHrsWorkWeek_high sim_labHrsWorkWeek_low year, sort ///
 	ytitle("Hours per week", size(small)) ///
 	ylabel(,labsize(small)) ///
 	xlabel(,labsize(small)) ///
-	legend(size(small)) ///	
+	legend(size(small) position(6) rows(1)) ///	
 	graphregion(color(white)) ///
 	note("Note: Statistics calculated on sample of working age employed and self-employed individuals.", ///
 	size(vsmall))		
@@ -260,7 +260,7 @@ twoway (rarea sim_labHrsWorkWeek_high sim_labHrsWorkWeek_low year, sort ///
 	ytitle("Hours per week", size(small)) ///
 	ylabel(,labsize(small)) ///
 	xlabel(,labsize(small)) ///
-	legend(size(small)) ///	
+	legend(size(small) position(6) rows(1)) ///	
 	graphregion(color(white)) ///
 	note("Note: Statistics calculated on sample of working age employed and self-employed individuals.", ///
 	size(vsmall))		
@@ -331,7 +331,7 @@ twoway (rarea sim_labHrsWorkWeek_high sim_labHrsWorkWeek_low year, sort ///
 	ytitle("Hours per week", size(small)) ///
 	ylabel(,labsize(small)) ///
 	xlabel(,labsize(small)) ///
-	legend(size(small)) ///	
+	legend(size(small) position(6) rows(1)) ///	
 	graphregion(color(white)) ///
 	note("Note: Statistics calculated on sample of working age employed and self-employed individuals.", ///
 	size(vsmall))		
@@ -357,7 +357,7 @@ twoway (rarea sim_labHrsWorkWeek_high sim_labHrsWorkWeek_low year, ///
 	ytitle("Hours per week", size(small)) ///
 	ylabel(,labsize(small)) ///
 	xlabel(,labsize(small)) ///
-	legend(size(small)) ///	
+	legend(size(small) position(6) rows(1)) ///	
 	graphregion(color(white)) ///
 	note("Note: Statistics calculated on sample of working age employed and self-employed individuals.", ///
 	size(vsmall))		
@@ -453,7 +453,7 @@ forval year = `min_year'/`max_year' {
 		ytitle("Density", size(small)) ///
 		xlabel(,labsize(small)) ///
 		ylabel(0(`steps')`max_y', labsize(small)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white)) ///
 	note("Note: Statistics calculated on sample of employed and self-employed individuals.", ///
 	size(vsmall))		
@@ -552,7 +552,7 @@ forval year = `min_year'/`max_year' {
 		ytitle("Density", size(small)) ///
 		xlabel(,labsize(small)) ///
 		ylabel(0(`steps')`max_y', labsize(small)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white)) ///
 	note("Note: Statistics calculated on sample of employed and self-employed females.", ///
 		size(vsmall)) 
@@ -647,7 +647,7 @@ forval year = `min_year'/`max_year' {
 		ytitle("Density", size(small)) ///
 		xlabel(,labsize(small)) ///
 		ylabel(0(`steps')`max_y', labsize(small)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white)) ///
 	note("Note: Statistics calculated on sample of employed and self-employed males.", ///
 		size(vsmall)) 
@@ -745,7 +745,7 @@ forval year = `min_year'/`max_year' {
 		ytitle("Density", size(small)) ///
 		xlabel(,labsize(small)) ///
 		ylabel(0(`steps')`max_y', labsize(small)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white)) ///
 	note("Note: Statistics calculated on sample of employed and self-employed individuals.", ///
 	size(vsmall))		
@@ -910,7 +910,7 @@ twoway (rarea sim_labHrsWorkWeek_high sim_labHrsWorkWeek_low year, sort ///
 	ytitle("Hours per week", size(small)) ///
 	ylabel(33 [2] 40 ,labsize(small)) ///
 	xlabel(,labsize(small)) ///
-	legend(size(small)) ///	
+	legend(size(small) position(6) rows(1)) ///	
 	graphregion(color(white)) ///
 	note("Note: Statistics calculated on sample of working age employed and self-employed individuals. Log-normal heterogeneity" "imposed on top category.", ///
 	size(vsmall))		
@@ -987,7 +987,7 @@ twoway (rarea sim_labHrsWorkWeek_high sim_labHrsWorkWeek_low year, sort ///
 	ytitle("Hours per week", size(small)) ///
 	ylabel(35 [2] 43 ,labsize(small)) ///
 	xlabel(,labsize(small)) ///
-	legend(size(small)) ///	
+	legend(size(small) position(6) rows(1)) ///	
 	graphregion(color(white)) ///
 	note("Note: Statistics calculated on sample of working age employed and self-employed individuals. Log-normal heterogeneity" "imposed on top category.", ///
 	size(vsmall))		
@@ -1061,7 +1061,7 @@ twoway (rarea sim_labHrsWorkWeek_high sim_labHrsWorkWeek_low year, sort color(gr
 	ytitle("Hours per week", size(small)) ///
 	ylabel(,labsize(small)) ///
 	xlabel(,labsize(small)) ///
-	legend(size(small)) ///	
+	legend(size(small) position(6) rows(1)) ///	
 	graphregion(color(white)) ///
 	note("Note: Statistics calculated on sample of working age employed and self-employed individuals. Log-normal heterogeneity" "imposed on top category.", ///
 	size(vsmall))		
@@ -1164,7 +1164,7 @@ forval year = `min_year'/`max_year' {
 		ytitle("Density", size(small)) ///
 		xlabel(,labsize(small)) ///
 		ylabel(0(`steps')`max_y', labsize(small)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white)) ///
 	note("Note: Statistics calculated on sample of employed and self-employed individuals.", ///
 	size(vsmall))		
@@ -1268,7 +1268,7 @@ forval year = `min_year'/`max_year' {
 		ytitle("Density", size(small)) ///
 		xlabel(,labsize(small)) ///
 		ylabel(0(`steps')`max_y', labsize(small)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white)) ///
 	note("Note: Statistics calculated on sample of employed and self-employed females.", ///
 		size(vsmall)) 
@@ -1368,7 +1368,7 @@ forval year = `min_year'/`max_year' {
 		ytitle("Density", size(small)) ///
 		xlabel(,labsize(small)) ///
 		ylabel(0(`steps')`max_y', labsize(small)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white)) ///
 	note("Note: Statistics calculated on sample of employed and self-employed males.", ///
 		size(vsmall)) 
@@ -1455,7 +1455,7 @@ gen pdf_fitted = (1/(y_plot*`sigma_hat')) * ///
 twoway (histogram valid_labHrsWorkWeek, fraction color(ltblue)) ///
 	(line pdf_fitted y_plot, color(red) lwidth(*1)), ///
     title("Truncated Log-Normal Distribution Fit") ///
-    legend(order(1 "SILC" 2 "Fitted Distribution")) ///
+    legend(order(1 "SILC" 2 "Fitted Distribution") position(6) rows(1)) ///
     xtitle("valid_labHrsWorkWeek") ///
 	ytitle("Density") ///
 	graphregion(color(white)) ///
@@ -1606,7 +1606,7 @@ twoway (rarea sim_labHrsWorkWeek_high sim_labHrsWorkWeek_low year, sort color(gr
 	ytitle("Hours per week", size(small)) ///
 	ylabel(33 [2] 40 ,labsize(small)) ///
 	xlabel(,labsize(small)) ///
-	legend(size(small)) ///	
+	legend(size(small) position(6) rows(1)) ///	
 	graphregion(color(white)) ///
 	note("Note: Statistics calculated on sample of working age employed and self-employed individuals. Log-normal heterogeneity" "imposed on top category with a mass at 40.", ///
 	size(vsmall))		
@@ -1687,7 +1687,7 @@ twoway (rarea sim_labHrsWorkWeek_high sim_labHrsWorkWeek_low year, sort ///
 	ytitle("Hours per week", size(small)) ///
 	ylabel(35 [2] 43 ,labsize(small)) ///
 	xlabel(,labsize(small)) ///
-	legend(size(small)) ///	
+	legend(size(small) position(6) rows(1)) ///	
 	graphregion(color(white)) ///
 	note("Note: Statistics calculated on sample of working age employed and self-employed individuals. Log-normal heterogeneity" "imposed on top category with a mass at 40.", ///
 	size(vsmall))		
@@ -1764,7 +1764,7 @@ twoway (rarea sim_labHrsWorkWeek_high sim_labHrsWorkWeek_low year, ///
 	ytitle("Hours per week", size(small)) ///
 	ylabel(,labsize(small)) ///
 	xlabel(,labsize(small)) ///
-	legend(size(small)) ///	
+	legend(size(small) position(6) rows(1)) ///	
 	graphregion(color(white)) ///
 	note("Note: Statistics calculated on sample of working age employed and self-employed individuals. Log-normal heterogeneity" "imposed on top category with a mass at 40.", ///
 	size(vsmall))		
@@ -1869,7 +1869,7 @@ forval year = `min_year'/`max_year' {
 		ytitle("Density", size(small)) ///
 		xlabel(,labsize(small)) ///
 		ylabel(0(`steps')`max_y', labsize(small)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white)) ///
 	note("Note: Statistics calculated on sample of employed and self-employed individuals.", ///
 	size(vsmall))		
@@ -1975,7 +1975,7 @@ forval year = `min_year'/`max_year' {
 		ytitle("Density", size(small)) ///
 		xlabel(,labsize(small)) ///
 		ylabel(0(`steps')`max_y', labsize(small)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white)) ///
 	note("Note: Statistics calculated on sample of employed and self-employed females.", ///
 		size(vsmall)) 
@@ -2077,7 +2077,7 @@ forval year = `min_year'/`max_year' {
 		ytitle("Density", size(small)) ///
 		xlabel(,labsize(small)) ///
 		ylabel(0(`steps')`max_y', labsize(small)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white)) ///
 	note("Note: Statistics calculated on sample of employed and self-employed males.", ///
 		size(vsmall)) 

@@ -112,7 +112,7 @@ twoway ///
 	ylabel(,labsize(small)) ///
 	xlabel(,labsize(small)) ///
 	graphregion(color(white)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	note("Note: Amounts in 2015 prices. Top and bottom percentiles trimmed.", ///
 	size(vsmall))
 
@@ -198,7 +198,7 @@ twoway ///
 	ylabel(,labsize(small)) ///
 	xlabel(,labsize(small)) ///
 	graphregion(color(white)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	note("Note: Amounts at the individual level, individual data plotted. Statistics calculated on the sample of employed individuals" "ages 18-65. Amounts in 2015 prices. Top and bottom percentiles trimmed.", ///
 	size(vsmall))
 
@@ -377,7 +377,7 @@ forval year = `min_year'/`max_year' {
 			ytitle("Density", size(small)) ///
 			xlabel(,labsize(vsmall) angle(forty_five)) ///
 			ylabel(0(`steps')`max_y',labsize(vsmall)) ///
-			legend(size(small)) ///
+			legend(size(small) position(6) rows(1)) ///
 			graphregion(color(white)) 
 	
 		drop d_sim v1 max_d_sim max_value
@@ -566,7 +566,7 @@ forval year = `min_year'/`max_year' {
 			ytitle("Density", size(small)) ///
 			xlabel(,labsize(vsmall) angle(forty_five)) ///
 			ylabel(0(`steps')`max_y',labsize(vsmall)) ///
-			legend(size(small)) ///
+			legend(size(small) position(6) rows(1)) ///
 			graphregion(color(white)) 
 	
 		drop d_sim v1 max_d_sim max_value

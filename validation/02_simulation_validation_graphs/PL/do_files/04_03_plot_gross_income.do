@@ -105,7 +105,7 @@ twoway ///
 	ytitle("Euro per year", size(small)) ///
 	ylabel(,labsize(small)) ///
 	xlabel(,labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) ///
 	note("Notes: Series represents average benefit unit gross income through time. Gross income is the sum of captial income, private" "pension income and employment income. One observation per benefit unit plotted. Amounts in 2015 prices. Top and" "bottom percentiles trimmed.", ///
 	size(vsmall))
@@ -186,7 +186,7 @@ twoway ///
 	ytitle("Euro per year", size(small)) ///
 	ylabel(,labsize(small)) ///
 	xlabel(,labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) ///
 	note("Notes: Series represents average individual gross income through time. Gross income is the sum of captial income, private pension" "income and employment income. Values in 2015 prices. Top and bottom percentiles trimmed.", ///
 	size(vsmall))
@@ -267,7 +267,7 @@ twoway ///
 	ytitle("Euro per year", size(small)) ///
 	ylabel(,labsize(small)) ///
 	xlabel(,labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) ///
 	note("Notes: Series represents average individual gross income through time. Gross income is the sum of captial income, private pension" "income and employment income. Values in 2015 prices. Top and bottom percentiles trimmed.", ///
 	size(vsmall))
@@ -348,7 +348,7 @@ twoway ///
 	ytitle("Euro per year", size(small)) ///
 	ylabel(,labsize(small)) ///
 	xlabel(,labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) ///
 	note("Notes: Series represents average individual gross through time. Gross income is the sum of captial income, private pension" "income and employment income. Values in 2015 prices. Top and bottom percentiles trimmed.", ///
 	size(vsmall))
@@ -525,7 +525,7 @@ forval year = `min_year'/`max_year' {
 			ytitle("Density", size(small)) ///
 			xlabel(,labsize(vsmall) angle(forty_five)) ///
 			ylabel(0(`steps')`max_y',labsize(vsmall)) ///
-			legend(size(small)) ///
+			legend(size(small) position(6) rows(1)) ///
 			graphregion(color(white)) 
 		
 		drop d_sim v1 max_d_sim max_value
@@ -732,7 +732,7 @@ forval year =  `min_year'/`max_year' {
 			ytitle("Density", size(small)) ///
 			xlabel(,labsize(vsmall) angle(forty_five)) ///
 			ylabel(0(`steps')`max_y', labsize(vsmall)) ///
-			legend(size(small)) ///
+			legend(size(small) position(6) rows(1)) ///
 			graphregion(color(white)) 
 		
 		drop d_sim v1 max_d_sim max_value
@@ -888,7 +888,7 @@ forval year = `min_year'/`max_year' {
 		ytitle("Density", size(small)) ///
 		xlabel(,labsize(vsmall) angle(forty_five)) ///
 		ylabel(0(`steps')`max_y', labsize(vsmall)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white)) 
 	
 	drop d_sim v1 max_d_sim max_value
@@ -924,7 +924,7 @@ forval year = `min_year'/`max_year' {
 			ytitle("Density", size(small)) ///
 			xlabel(,labsize(vsmall) angle(forty_five)) ///
 			ylabel(0(`steps')`max_y', labsize(vsmall)) ///
-			legend(size(small)) ///
+			legend(size(small) position(6) rows(1)) ///
 			graphregion(color(white)) 
 		
 		drop d_sim v1 max_d_sim max_value

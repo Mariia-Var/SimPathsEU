@@ -238,8 +238,8 @@ replace valid_cat_hours = 4 if valid_labHrsWorkEnumWeek == "FIFTY"
 * Hourly wage 
 // obs_earnings_hourly - alternative only containing observed wages
 // pred_hourly_wage - alternative containing predicted wages
-gen valid_wage =  obs_earnings_hourly	
-replace valid_wag	= . if obs_earnings_hourly < 0 
+gen valid_wage =  obs_earnings_hourly
+replace valid_wage = . if obs_earnings_hourly < 0
 replace valid_wage = . if valid_wage == 0 & labC4 == 1
 
 
@@ -351,9 +351,10 @@ gen is_child = 1 if demAge < 14 & (idMother < . | idFather < .)
 bysort idHh: egen num_older_children = total(is_older_child)
 bysort idHh: egen num_children = total(is_child)
 
-* Compute Modified OECD equivalence scale 
-
-gen moecd_eq = . 
+* Compute Modified OECD equivalence scale
+* (newer pooled initial-population files already contain moecd_eq: recompute)
+capture drop moecd_eq
+gen moecd_eq = .
 replace moecd_eq = 1.5 if dhhtp_c4 == 1
 replace moecd_eq = 0.3 * num_children + 0.5 * num_older_children + 1.5 if ///
 	dhhtp_c4 == 2
@@ -388,7 +389,7 @@ replace min_wage = min_wage * (CPI/100)
 gen valid_wage_hour_adj_mw = valid_wage
 replace valid_wage_hour_adj_mw = min_wage if valid_wage < min_wage
 
-replace valid_wage_hour_adj = valid_wage
+gen valid_wage_hour_adj = valid_wage
 replace valid_wage_hour_adj = . if valid_wage < min_wage
 
 

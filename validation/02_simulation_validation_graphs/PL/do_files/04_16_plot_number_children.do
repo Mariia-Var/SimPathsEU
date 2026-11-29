@@ -112,7 +112,7 @@ twoway (rarea sim_children_0_h sim_children_0_l year, ///
 	ytitle("Share", size(small)) ///) ///
 	xlabel(, labsize(small)) ///
 	ylabel(, labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) ///
 	note("Notes: Individual observations plotted.", size(vsmall))
 
@@ -204,7 +204,7 @@ twoway (rarea sim_children_0_h sim_children_0_l year, ///
 	ytitle("Share", size(small)) ///) ///
 	xlabel(, labsize(small)) ///
 	ylabel(, labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) ///
 	note("Notes: Individual observations plotted.", size(vsmall))
 
@@ -240,7 +240,7 @@ twoway (rarea sim_children_0_h sim_children_0_l year, ///
 	ytitle("Share", size(small)) ///) ///
 	xlabel(, labsize(small)) ///
 	ylabel(, labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) ///
 	note("Notes: Individual observations plotted.", size(vsmall))
 
@@ -311,7 +311,7 @@ twoway (rarea sim_child02_h sim_child02_l year, ///
 	ytitle("Share", size(small)) ///
 	xlabel(, labsize(small)) ///
 	ylabel(, labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) ///
 	note("Notes:", size(vsmall)) 
 	
@@ -390,7 +390,7 @@ twoway (rarea sim_child02_h sim_child02_l year, ///
 	ytitle("Share", size(small)) ///
 	xlabel(, labsize(small)) ///
 	ylabel(, labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) ///
 	note("Notes: ", size(vsmall)) 
 	
@@ -413,7 +413,7 @@ twoway (rarea sim_child02_h sim_child02_l year, ///
 	ytitle("Share", size(small)) ///
 	xlabel(, labsize(small)) ///
 	ylabel(, labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) ///
 	note("Notes: ", size(vsmall)) 
 	
@@ -488,7 +488,7 @@ twoway (rarea sim_child0_h sim_child0_l year, ///
 	ytitle("Share", size(small)) ///
 	xlabel(, labsize(small)) ///
 	ylabel(, labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) ///
 	note("Notes: COnstructed from benefit unit information.", size(vsmall)) 
 	
@@ -567,7 +567,7 @@ twoway (rarea sim_child0_h sim_child0_l year, ///
 	ytitle("Share", size(small)) ///
 	xlabel(, labsize(small)) ///
 	ylabel(, labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) ///
 	note("Notes: ", size(vsmall)) 
 	
@@ -590,7 +590,7 @@ twoway (rarea sim_child0_h sim_child0_l year, ///
 	ytitle("Share", size(small)) ///
 	xlabel(, labsize(small)) ///
 	ylabel(, labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) ///
 	note("Notes: ", size(vsmall)) 
 	
@@ -653,7 +653,7 @@ twoway (rarea sim_new_born_h sim_new_born_l year, ///
 	graphregion(color(white)) ///
 	xlabel(, labsize(small)) ///
 	ylabel(, labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	note("Notes: ", size(vsmall)) 
 	
 * Save figure

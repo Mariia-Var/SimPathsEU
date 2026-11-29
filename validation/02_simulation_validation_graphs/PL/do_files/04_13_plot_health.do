@@ -85,7 +85,7 @@ twoway (rarea healthSelfRated_high healthSelfRated_low year, ///
 	ytitle("Score", size(small)) ///
 	ylabel(,labsize(small)) ///
 	xlabel(,labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) ///
 	note("Notes: The health variable is a self-assessed variable and follows a 5-point Likert scale (1 = poor, ..., 5 = excellent). ", ///
 	size(vsmall))
@@ -145,7 +145,7 @@ twoway (rarea healthSelfRated_high healthSelfRated_low year if ///
 	ytitle("Score", size(small)) ///
 	ylabel(3[.2]3.8,labsize(small)) ///
 	xlabel(,labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) ///
 	
 
@@ -159,7 +159,7 @@ twoway (rarea healthSelfRated_high healthSelfRated_low year if ///
 	ytitle("Score", size(small)) ///
 	ylabel(3[.2]3.8,labsize(small)) ///
 	xlabel(,labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) ///	
 	
 grc1leg health_female health_male, ///
@@ -260,7 +260,7 @@ foreach vble in "health_f" "health_m" {
 		ytitle("Score", size(small)) ///
 		ylabel(3 [1] 5, labsize(vsmall)) ///
 		xlabel(,labsize(vsmall)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white))
 		
 	twoway (rarea `vble'_2_sim_high `vble'_2_sim_low year, sort ///
@@ -272,7 +272,7 @@ foreach vble in "health_f" "health_m" {
 		ytitle("Score", size(small)) ///
 		ylabel(3 [1] 5, labsize(vsmall)) ///
 		xlabel(,labsize(vsmall)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white))
 		
 	twoway (rarea `vble'_3_sim_high `vble'_3_sim_low year, sort ///
@@ -284,7 +284,7 @@ foreach vble in "health_f" "health_m" {
 		ytitle("Score", size(small)) ///
 		ylabel(3 [1] 5, labsize(vsmall)) ///
 		xlabel(,labsize(vsmall)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white))
 
 	twoway (rarea `vble'_4_sim_high `vble'_4_sim_low year, sort ///
@@ -296,7 +296,7 @@ foreach vble in "health_f" "health_m" {
 		ytitle("Score", size(small)) ///
 		ylabel(3 [1] 5, labsize(vsmall)) ///
 		xlabel(,labsize(vsmall)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white))
 
 	twoway (rarea `vble'_5_sim_high `vble'_5_sim_low year, sort ///
@@ -308,7 +308,7 @@ foreach vble in "health_f" "health_m" {
 		ytitle("Score", size(small)) ///
 		ylabel(3 [1] 5, labsize(vsmall)) ///
 		xlabel(,labsize(vsmall)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white))
 
 	twoway (rarea `vble'_6_sim_high `vble'_6_sim_low year, sort ///
@@ -320,7 +320,7 @@ foreach vble in "health_f" "health_m" {
 		ytitle("Score", size(small)) ///
 		ylabel(3 [1] 5, labsize(vsmall)) ///
 		xlabel(,labsize(vsmall)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white))
 
 	twoway (rarea `vble'_7_sim_high `vble'_7_sim_low year, sort ///
@@ -332,7 +332,7 @@ foreach vble in "health_f" "health_m" {
 		ytitle("Score", size(small)) ///
 		ylabel(3 [1] 5, labsize(vsmall)) ///
 		xlabel(,labsize(vsmall)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white))
 
 	twoway (rarea `vble'_8_sim_high `vble'_8_sim_low year, sort ///
@@ -344,7 +344,7 @@ foreach vble in "health_f" "health_m" {
 		ytitle("Score", size(small)) ///
 		ylabel(3 [1] 5, labsize(vsmall)) ///
 		xlabel(,labsize(vsmall)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white))
 }
 
@@ -423,7 +423,7 @@ twoway (hist healthSelfRated, width(0.2) color(green%30) ///
 	ytitle("Year", size(small)) ///
 	xlabel(,labsize(small)) ///
 	ylabel(,labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) ///
 	note("Notes: The health variable is a self-assessed variable and follows a 5-point Likert scale (1 = poor, ..., 5 = excellent). ", ///
 	size(vsmall)) 
@@ -471,7 +471,7 @@ twoway (hist healthSelfRated if demMaleFlag == 0, width(0.2) color(green%30) ///
 	ytitle("Density", size(small)) ///
 	xlabel(,labsize(small)) ///
 	ylabel(0[.5]2.5,labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white))
 
 
@@ -485,7 +485,7 @@ twoway (hist healthSelfRated if demMaleFlag == 1, width(0.2) color(green%30) ///
 	ytitle("Density", size(small)) ///
 	xlabel(,labsize(small)) ///
 	ylabel(0[.5]2.5,labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) 
 	
 grc1leg health_female health_male, ///

@@ -108,7 +108,7 @@ twoway (rarea sim_yCapitalBuLevelYear_high sim_yCapitalBuLevelYear_low year, ///
 	ytitle("Euro per year", size(small)) ///
 	ylabel(,labsize(small)) ///
 	xlabel(,labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) ///
 	note("Notes: Series represents average benefit unit capital income per year. Amounts in 2015 prices.", ///
 	size(vsmall))
@@ -204,7 +204,7 @@ twoway (rarea sim_no_capital_high sim_no_capital_low year, sort ///
 	ytitle("Share of benefit units", size(small)) ///
 	ylabel(,labsize(small)) ///
 	xlabel(,labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) ///
 	note("Notes: ", ///
 	size(vsmall))
@@ -294,7 +294,7 @@ forval year = `min_year'/`max_year' {
 		xlabel(,labsize(small)) ///		
 		xtitle("Euro", size(small)) ///
 		ytitle("Density", size(small)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white)) ///
 		note("Notes: Amounts in Euro per year, 2015 prices. Top and bottom percentiles trimmed.", ///
 		size(vsmall))
@@ -387,7 +387,7 @@ forval year = `min_year'/`max_year' {
 		xlabel(,labsize(small)) ///		
 		xtitle("Euro", size(small)) ///
 		ytitle("Density", size(small)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white)) ///
 		note("Notes: Amounts in Euro per year, 2015 prices. Top and bottom percentailes trimmed. ", ///
 		size(vsmall))

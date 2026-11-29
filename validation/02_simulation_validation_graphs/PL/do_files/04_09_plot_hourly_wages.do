@@ -104,7 +104,7 @@ twoway (rarea sim_pred_wage_high ///
 	ytitle("Euro per hour", size(small)) ///
 	ylabel(,labsize(small)) ///
 	xlabel(,labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) ///
 	note("Notes: Statistics calculated on sample of employed and self-employed individuals. Amounts in 2015 prices.""Top and bottom percentiles trimmed.", ///
 	size(vsmall))
@@ -188,7 +188,7 @@ twoway (rarea sim_pred_wage_high ///
 	ytitle("Euro per hour", size(small)) ///
 	ylabel(,labsize(small)) ///
 	xlabel(,labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) 
 	
 twoway (rarea sim_pred_wage_high ///
@@ -202,7 +202,7 @@ twoway (rarea sim_pred_wage_high ///
 	ytitle("Euro per hour", size(small)) ///
 	ylabel(,labsize(small)) ///
 	xlabel(,labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) 
 	
 	
@@ -331,7 +331,7 @@ forval year = `min_year'/`max_year' {
 		ytitle("Density", size(small)) ///
 		xlabel(,labsize(small)) ///
 		ylabel(, labsize(small)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white)) ///
 		note("Notes: Statistics calculated on subsample of employed and self-employed individuals aged 16-65. Amounts in 2015 prices.""Top percentiles and bottom percentiles trimmed.", size(vsmall))
 	
@@ -452,7 +452,7 @@ forval year = `min_year'/`max_year' {
 		xtitle("Euro per hour", size(small)) ///
 		ytitle("Density", size(small)) ///
 		xlabel(,labsize(small)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white)) ///
 		note("Notes: Statistics calculated on subsample of employed and self-employed individuals aged 16-65. Amounts in 2015 prices.""Top and bottom percentails trimmed.", size(vsmall))
 	
@@ -567,7 +567,7 @@ forval year = `min_year'/`max_year' {
 		xtitle("Euro per hour", size(small)) ///
 		ytitle("Density", size(small)) ///
 		xlabel(,labsize(small)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white)) ///
 		note("Notes: Statistics calculated on subsample of employed and self-employed individuals aged 16-65. Amounts in 2015 prices.""Top and bottom percentiles trimmed.", size(vsmall))
 

@@ -103,7 +103,7 @@ twoway (rarea sim_yDispBuLevelYear_high sim_yDispBuLevelYear_low year, ///
 	ytitle("Euro per year", size(small)) ///
 	ylabel(,labsize(small)) ///
 	xlabel(,labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) ///
 	note("Notes: Amounts in Euro per year, 2015 prices. Top and bottom percentiles trimmed.", ///
 	size(vsmall))
@@ -190,7 +190,7 @@ forval year = `min_year'/`max_year' {
 		xlabel(,labsize(small)) ///		
 		xtitle("Euro", size(small)) ///
 		ytitle("Density", size(small)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white)) ///
 		note("Notes:  Amounts in Euro per year, 2015 prices. Top and bottom percentiles trimmed.", ///
 		size(vsmall))
@@ -349,7 +349,7 @@ forval year = `min_year'/`max_year' {
 			ytitle("Density", size(small)) ///		
 			xlabel(,labsize(vsmall) angle(forty_five)) ///
 			ylabel(0(`steps')`max_y', labsize(vsmall)) ///
-			legend(size(small)) ///
+			legend(size(small) position(6) rows(1)) ///
 			graphregion(color(white))		
 
 		drop d_sim v1 max_d_sim max_value	

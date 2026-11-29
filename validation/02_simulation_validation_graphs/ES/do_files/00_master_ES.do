@@ -5,7 +5,7 @@
 * COUNTRY:              ES
 * DATA:                 EU-SILC UID and SimPaths simulation outputs
 * AUTHORS:              Ashley Burdett, Mariia Vartuzova
-* LAST UPDATE:          21 October 2026
+* LAST UPDATE:          29 November 2026
 ********************************************************************************
 * NOTES:
 *
@@ -285,7 +285,7 @@ do "${dir_do_files}/03_create_EU_SILC_validation_targets.do"
 global alignments "..."
 
 /*
-alignment_00_populationOFF alignment_01_population alignment_02a_population_fertility alignment_02b_population_cohabitation alignment_02c_population_disability alignment_02d_population_inschool alignment_02e_population_retirement alignment_03_population_fertility_cohabitation alignment_04_population_fertility_cohabitation_employment
+alignment_00_populationOFF alignment_01_population alignment_02a_population_fertility alignment_02b_population_cohabitation alignment_02c_population_disability alignment_02d_population_inschool alignment_02e_population_retirement alignment_02f_population_employment alignment_03_population_cohabitation_employment alignment_04_population_fertility_cohabitation_employment
 */
 
 foreach align in $alignments {

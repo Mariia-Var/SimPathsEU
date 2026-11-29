@@ -96,7 +96,7 @@ twoway (rarea sim_yDispEquivYear_high sim_yDispEquivYear_low year, ///
 	ytitle("Euro per year", size(small)) ///
 	ylabel(,labsize(small)) ///
 	xlabel(,labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) ///
 	note("Notes: Equivalised disposable income computed by the modified OECD scale. Top and bottom percentiles trimmed. Amounts" "annual, in 2015 prices.", ///
 	size(vsmall))
@@ -183,7 +183,7 @@ forval year = `min_year'/`max_year' {
 		xlabel(,labsize(small)) ///		
 		xtitle("Euro", size(small)) ///
 		ytitle("Density", size(small)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white)) ///
 		note("Notes:  Amounts in Euro per year, 2015 prices. Top and bottom percentiles trimmed.", ///
 		size(vsmall))
@@ -306,7 +306,7 @@ forval year = `min_year'/`max_year' {
 		name(eqdisp_inc_`year'_all, replace) ///
 		xlabel(,labsize(vsmall) angle(forty_five)) ///
 		ylabel(0(`steps')`max_y', labsize(vsmall)) ///
-		legend(size(small)) ///		
+		legend(size(small) position(6) rows(1)) ///		
 		graphregion(color(white))		
 		
 	drop d_sim v1 max_d_sim max_value	
@@ -340,7 +340,7 @@ forval year = `min_year'/`max_year' {
 			ytitle("Density", size(small)) ///
 			xlabel(,labsize(vsmall) angle(forty_five)) ///
 			ylabel(0(`steps')`max_y', labsize(vsmall)) ///
-			legend(size(small)) ///
+			legend(size(small) position(6) rows(1)) ///
 			graphregion(color(white)) 
 			
 		drop d_sim v1 max_d_sim max_value

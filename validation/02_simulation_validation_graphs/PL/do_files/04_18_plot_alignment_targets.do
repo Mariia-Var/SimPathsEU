@@ -24,12 +24,10 @@
 *   -----------------------------------------------------------------------
 *    Required input data
 *   -----------------------------------------------------------------------
-*   - AlignmentStatistics.csv
+*   - AlignmentStatistics.csv (SimPaths EU output; formerly
+*     AlignmentAdjustmentFactors1.csv)
 *
-*   If this file is unavailable, the do-file falls back to the
-*   legacy AlignmentAdjustmentFactors1.csv output.
-*
-*   This do-file is called by 00_master_ES.do.
+*   This do-file is called by 00_master_PL.do.
 *
 *******************************************************************************/
 
@@ -40,7 +38,7 @@ capture mkdir "$dir_output_files/alignment_targets"
 * IMPORT & PREPARE DATA
 *******************************************************************************/
 
-import delimited "$dir_simulated_data/AlignmentAdjustmentFactors1.csv", ///
+import delimited "$dir_simulated_data/AlignmentStatistics.csv", ///
 	clear varnames(1) case(preserve)
 
 * Restrict sample years
@@ -49,7 +47,7 @@ keep if time <= ${max_year}
 rename time year
 
 * Drop row id (not needed)
-capture drop id_AlignmentAdjustmentFactors1
+capture drop id_AlignmentStatistics
 
 save "$dir_data/alignment_targets_raw.dta", replace
 
@@ -67,6 +65,10 @@ local titles `" "Disability share" "Fertility rate" "In school share" "Retiremen
 
 local filenames "disability_share fertility_rate inschool_share retirement_share share_cohabiting employed_ACFemale employed_ACMale employed_couples employed_femaleWithDep employed_maleWithDep employed_singleFemales employed_singleMales"
 
+local empl_note "Mean fractional employment per benefit unit (employed responsible adults / responsible adults aged 16-75, excluding students/retired/disabled), reported by BU-type group (Couples, Single_male, Single_female, SingleDep_Males/Females, SingleAC_Males/Females)."
+
+local notes `" "Share of long-term sick/disabled persons among all individuals with non-missing disability status." "" "Share of students among individuals aged 16-29 with non-missing labour status." "Share of retired persons among all individuals with non-missing labour status." "Share of partnered persons (inferred from benefit-unit co-residency with a non-parent adult) among individuals aged 18+." "`empl_note'" "`empl_note'" "`empl_note'" "`empl_note'" "`empl_note'" "`empl_note'" "`empl_note'" "'
+
 local n : word count `sim_vars'
 
 forvalues i = 1/`n' {
@@ -75,6 +77,7 @@ forvalues i = 1/`n' {
 	local tgt  : word `i' of `tgt_vars'
 	local ttl  : word `i' of `titles'
 	local fn   : word `i' of `filenames'
+	local nt   : word `i' of `notes'
 
 	use "$dir_data/alignment_targets_raw.dta", clear
 	keep run year `sim' `tgt'
@@ -106,8 +109,7 @@ forvalues i = 1/`n' {
 		ylabel(, labsize(small)) ///
 		legend(order(1 "Simulated" 3 "Target") ///
 			position(6) rows(1) size(small)) ///
-		note("Notes: Shaded area = mean +/- 1.96*sd across simulation runs.", ///
-			size(vsmall))
+		note("`nt'", size(vsmall))
 
 	graph export ///
 		"$dir_output_files/alignment_targets/validation_${country}_alignment_`fn'.jpg", ///
@@ -162,9 +164,7 @@ forvalues i = 1/`na' {
 		xlabel(, labsize(small)) ///
 		ylabel(, labsize(small)) ///
 		legend(order(1 "Simulated") ///
-			position(6) rows(1) size(small)) ///
-		note("Notes: Shaded area = mean +/- 1.96*sd across simulation runs.", ///
-			size(vsmall))
+			position(6) rows(1) size(small))
 
 	graph export ///
 		"$dir_output_files/alignment_targets/validation_${country}_`fn'.jpg", ///

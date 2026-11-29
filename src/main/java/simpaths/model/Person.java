@@ -1952,7 +1952,7 @@ public class Person implements EventListener, IDoubleSource, IIntSource, Weight,
         GrossEarningsYearly,
         GrossLabourIncomeMonthly,
         InverseMillsRatio,
-        InvMillsRatio,                  //Same as InverseMillsRatio; name used by the ES estimates
+        InvMillsRatio,                  //Same as InverseMillsRatio; name used by the ES and PL estimates
         ES1, // Spain
         ES2,
         ES3,
@@ -1993,7 +1993,7 @@ public class Person implements EventListener, IDoubleSource, IIntSource, Weight,
         Lesdf_c4_BothNotEmployed_L1,
         Lesdf_c4_EmployedSpouseNotEmployed_L1, 					//Own and partner's activity status lag(1)
         Lesdf_c4_NotEmployedSpouseEmployed_L1,
-        Lesdf_c4_BothNotEmp_L1,         //Same as the three Lesdf_c4 terms above; names used by the ES estimates
+        Lesdf_c4_BothNotEmp_L1,         //Same as the three Lesdf_c4 terms above; names used by the ES estimates (PL uses the next two, but Lesdf_c4_BothNotEmployed_L1 for this one)
         Lesdf_c4_EmpSpouseNotEmp_L1,
         Lesdf_c4_NotEmpSpouseEmp_L1,
         Lessp_c3_NotEmployed_L1,
@@ -2020,7 +2020,7 @@ public class Person implements EventListener, IDoubleSource, IIntSource, Weight,
         Reached_Retirement_Age,						//Indicator whether individual is at or above retirement age
         Reached_Retirement_Age_Les_c3_NotEmployed_L1, //Interaction term for being at or above retirement age and not employed in the previous year
         Reached_Retirement_Age_Les_c2_NotEmployed_L1, //Interaction term for being at or above retirement age and student or not employed in the previous year
-        Reached_Retirement_Age_Les_L1,  //Same as Reached_Retirement_Age_Les_c2_NotEmployed_L1; name used by the ES estimates
+        Reached_Retirement_Age_Les_L1,  //Same as Reached_Retirement_Age_Les_c2_NotEmployed_L1; name used by the ES and PL estimates
         Reached_Retirement_Age_Sp,					//Indicator whether spouse is at or above retirement age
         Reached_Retirement_Age_Sp_L1,				//Lag(1) indicator: partner was at or above state pension age
         Elig_pen,     // Age == state retirement age

@@ -51,7 +51,7 @@ program define make_activity_plot
 		xlabel(, labsize(small)) ///
 		ylabel(, labsize(small)) ///			
         graphregion(color(white)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 	note(`note', size(vsmall))  
     
 	graph export "$dir_output_files/economic_activity/`saving'.jpg", replace width(2400) height(1350) quality(100)
@@ -80,7 +80,7 @@ program define make_activity_ne_plot
 		xlabel(, labsize(small)) ///
 		ylabel(, labsize(small)) ///			
         graphregion(color(white)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 	note(`note', size(vsmall))  
     
 	graph export "$dir_output_files/economic_activity/`saving'.jpg", replace width(2400) height(1350) quality(100)
@@ -1779,7 +1779,7 @@ twoway ///
 	graphregion(color(white)) ///
 	xlabel(, labsize(small)) ///
 	ylabel(, labsize(small)) ///
-	legend(size(vsmall)) ///
+	legend(size(vsmall) position(6) rows(1)) ///
 	note("Notes: Ages 18-65 included in sample. Non-employed includes the unemployed and inactive (homemakers, incapacity, carers," "discouraged workers etc.) minus students and retired. ", ///
 	size(vsmall))
 
@@ -1908,7 +1908,7 @@ twoway ///
 	graphregion(color(white)) ///
 	xlabel(, labsize(small)) ///
 	ylabel(, labsize(small)) ///
-	legend(size(vsmall)) ///
+	legend(size(vsmall) position(6) rows(1)) ///
 	note("Notes: Ages 18-65 included in sample. Not LF includes student and retired here.", ///
 	size(vsmall))
 
@@ -2030,7 +2030,7 @@ twoway ///
 	graphregion(color(white)) ///
 	xlabel(, labsize(small)) ///
 	ylabel(, labsize(small)) ///
-	legend(size(vsmall)) ///
+	legend(size(vsmall) position(6) rows(1)) ///
 	note("Notes: Ages 18-65.  ", ///
 	size(vsmall))
 
@@ -2155,7 +2155,7 @@ twoway ///
 	graphregion(color(white)) ///
 	xlabel(, labsize(small)) ///
 	ylabel(, labsize(small)) ///
-	legend(size(vsmall)) ///
+	legend(size(vsmall) position(6) rows(1)) ///
 	note("Notes: Ages 18-65.", ///
 	size(vsmall))	
 	
@@ -2286,13 +2286,106 @@ twoway ///
 	graphregion(color(white)) ///
 	xlabel(, labsize(small)) ///
 	ylabel(, labsize(small)) ///
-	legend(size(vsmall)) ///
+	legend(size(vsmall) position(6) rows(1)) ///
 	note("Notes: Ages 18-65.  ", ///
 	size(vsmall))		
 	
 graph export ///
 "$dir_output_files/economic_activity/validation_${country}_activity_status_ts_partnerhip_shares_emp_notlf_18_65.jpg", ///
 	replace width(2400) height(1350) quality(100)
-	
-	
-graph drop _all 	
+
+
+graph drop _all
+
+
+********************************************************************************
+* 2 : Share of retirees, age 50+, by partnership status
+********************************************************************************
+
+********************************************************************************
+* 2.1 : Share of retirees, age 50+, partnered
+********************************************************************************
+
+* Prepare validation data
+use year dwt valid_retired demAge demPartnerStatus using ///
+	"$dir_data/${country}-eusilc_validation_sample.dta", clear
+
+* Select sample
+keep if demAge >= 50
+
+collapse (mean) valid_retired [aw = dwt], by(year demPartnerStatus)
+
+save "$dir_data/temp_valid_stats.dta", replace
+
+* Prepare simulated data
+use run year sim_retired demAge demPartnerStatus using ///
+	"$dir_data/simulation_sample.dta", clear
+
+* Select sample
+keep if demAge >= 50
+
+collapse (mean) sim_retired, by(run year demPartnerStatus)
+
+collapse (mean) sim_retired ///
+		 (sd) sim_retired_sd = sim_retired ///
+		 , by(year demPartnerStatus)
+
+* Approx 95% confidence interval
+gen sim_retired_high = sim_retired + 1.96*sim_retired_sd
+gen sim_retired_low = sim_retired - 1.96*sim_retired_sd
+
+* Combine datasets
+merge 1:1 year demPartnerStatus using "$dir_data/temp_valid_stats.dta", ///
+	keep(3) nogen
+
+* Plot figures
+
+* Partnered
+preserve
+
+keep if demPartnerStatus == 1
+
+twoway ///
+(rarea sim_retired_high sim_retired_low year, sort color(blue%20) ///
+	legend(label(1 "Simulated, SimPaths"))) ///
+(line valid_retired year, sort color(blue) ///
+	legend(label(2 "Observed, SILC"))), ///
+	title("Share of Retirees") ///
+	subtitle("Partnered") ///
+	xtitle("Year", size(small)) ///
+	ytitle("Share", size(small)) ///
+	graphregion(color(white)) ///
+	xlabel(, labsize(small)) ///
+	ylabel(, labsize(small)) ///
+	legend(size(small) position(6) rows(1)) ///
+	note("Notes: Ages 50+.", size(vsmall))
+
+graph export ///
+"$dir_output_files/economic_activity/validation_${country}_retirement_ts_50plus_partnered.jpg", ///
+	replace width(2400) height(1350) quality(100)
+
+restore
+
+* Single
+keep if demPartnerStatus == 2
+
+twoway ///
+(rarea sim_retired_high sim_retired_low year, sort color(blue%20) ///
+	legend(label(1 "Simulated, SimPaths"))) ///
+(line valid_retired year, sort color(blue) ///
+	legend(label(2 "Observed, SILC"))), ///
+	title("Share of Retirees") ///
+	subtitle("Singles") ///
+	xtitle("Year", size(small)) ///
+	ytitle("Share", size(small)) ///
+	graphregion(color(white)) ///
+	xlabel(, labsize(small)) ///
+	ylabel(, labsize(small)) ///
+	legend(size(small) position(6) rows(1)) ///
+	note("Notes: Ages 50+.", size(vsmall))
+
+graph export ///
+"$dir_output_files/economic_activity/validation_${country}_retirement_ts_50plus_single.jpg", ///
+	replace width(2400) height(1350) quality(100)
+
+graph drop _all

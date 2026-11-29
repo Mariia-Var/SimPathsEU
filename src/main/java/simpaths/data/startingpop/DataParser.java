@@ -217,8 +217,8 @@ public class DataParser {
 				+ "ALTER TABLE " + personTable + " DROP COLUMN demPartnerFirstYearFlag;"
 				+ "ALTER TABLE " + personTable + " ALTER COLUMN partner_first_year RENAME TO demPartnerFirstYearFlag;"
 
-				//SYSTEM : statInterviewYear / statCollectionWave / labHrsWorkWeek / yPersDispMonth — CSV column
-				//names already match JPA field names, no rename needed.
+				//labHrsWorkWeek / yPersDispMonth — CSV column names already match JPA field names, no rename needed.
+				//statInterviewYear / statCollectionWave stay in the table, but no Person field reads them.
 
 				+ "ALTER TABLE " + personTable + " ADD work_sector VARCHAR_IGNORECASE DEFAULT 'Private_Employee';"		//Here we assume by default that people are employed - this is because the MultiKeyMaps holding households have work_sector as a key, and cannot handle null values for work_sector. TODO: Need to check that this assumption is OK.
 				+ "ALTER TABLE " + personTable + " ALTER COLUMN idMother BIGINT;"

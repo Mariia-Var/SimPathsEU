@@ -34,19 +34,19 @@ program define make_edu_plot
 	(rarea sim_edu_high_high sim_edu_high_low year, sort color(green%20) ///
 		legend(label(1 "High education, SimPaths"))) ///
 	(line valid_edu_high year, sort color(green) ///
-		legend(label(2 "High education, UKHLS"))) ///
+		legend(label(2 "High education, SILC"))) ///
 	(rarea sim_edu_med_high sim_edu_med_low year, sort color(blue%20) ///
 		legend(label(3 "Medium education, SimPaths"))) ///
 	(line valid_edu_med year, sort color(blue) ///
-		legend(label(4 "Medium education, UKHLS"))) ///
+		legend(label(4 "Medium education, SILC"))) ///
 	(rarea sim_edu_low_high sim_edu_low_low year, sort color(red%20) ///
 		legend(label(5 "Low education, SimPaths"))) ///
 	(line valid_edu_low year, sort color(red) ///
-		legend(label(6 "Low education, UKHLS"))) ///
+		legend(label(6 "Low education, SILC"))) ///
 	(rarea sim_edu_na_high sim_edu_na_low year, sort color(purple%20) ///
 		legend(label(7 "Initial education spell, SimPaths"))) ///
 	(line valid_edu_na year, sort color(purple) ///
-		legend(label(8 "Initial education spell, UKHLS"))), ///
+		legend(label(8 "Initial education spell, SILC"))), ///
 		title("Educational Attainment") ///
 		subtitle("`subtitle'") ///
 		xtitle("Year", size(small)) ///
@@ -54,7 +54,7 @@ program define make_edu_plot
 		graphregion(color(white)) ///
 		xlabel(, labsize(small)) ///
 		ylabel(, labsize(small)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		note(`note', size(vsmall))  
 	
 	graph export "$dir_output_files/education/`saving'.jpg", replace width(2400) height(1350) quality(100)
@@ -703,15 +703,15 @@ twoway ///
 (rarea sim_edu_high_high sim_edu_high_low year, sort color(green%20) ///
 	legend(label(1 "High education, simulated"))) ///
 (line valid_edu_high year, sort color(green) ///
-	legend(label(2 "High education, UKHLS"))) ///
+	legend(label(2 "High education, SILC"))) ///
 (rarea sim_edu_med_high sim_edu_med_low year, sort color(blue%20) ///
 	legend(label(3 "Medium education, simulated"))) ///
 (line valid_edu_med year, sort color(blue) ///
-	legend(label(4 "Medium education, UKHLS"))) ///
+	legend(label(4 "Medium education, SILC"))) ///
 (rarea sim_edu_low_high sim_edu_low_low year, sort color(red%20) ///
 	legend(label(5 "Low education, simulated"))) ///
 (line valid_edu_low year, sort color(red) ///
-	legend(label(6 "Low education, UKHLS"))), ///
+	legend(label(6 "Low education, SILC"))), ///
 	title("Educational Attainment When Leave Education") ///
 	subtitle("Ages 16-65") /// 
 	xtitle("Year", size(small)) ///
@@ -719,7 +719,7 @@ twoway ///
 	graphregion(color(white)) ///
 	xlabel(, labsize(small)) ///
 	ylabel(, labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	note("Notes: ", ///
 	size(vsmall))
 	
@@ -727,4 +727,233 @@ graph export ///
 "$dir_output_files/education/validation_${country}_leave_education_ts_16_65_both.jpg", ///
 	replace width(2400) height(1350) quality(100)			
 	
-graph drop _all 
+graph drop _all
+
+
+********************************************************************************
+* 2 : Education - 3 categories only (low, medium, high)
+********************************************************************************
+
+********************************************************************************
+* 2.1 : Educational attainment, 3 categories, age 16+
+********************************************************************************
+
+* Define plot program for 3-category education
+cap program drop make_edu_plot_3cat
+
+program define make_edu_plot_3cat
+    syntax, [subtitle(string)] saving(string) note(string)
+
+	twoway ///
+	(rarea sim_edu_high_high sim_edu_high_low year, sort color(green%20) ///
+		legend(label(1 "High education, SimPaths"))) ///
+	(rarea sim_edu_med_high sim_edu_med_low year, sort color(blue%20) ///
+		legend(label(2 "Medium education, SimPaths"))) ///
+	(rarea sim_edu_low_high sim_edu_low_low year, sort color(red%20) ///
+		legend(label(3 "Low education, SimPaths"))) ///
+	(line valid_edu_high year, sort color(green) ///
+		legend(label(4 "High education, SILC"))) ///
+	(line valid_edu_med year, sort color(blue) ///
+		legend(label(5 "Medium education, SILC"))) ///
+	(line valid_edu_low year, sort color(red) ///
+		legend(label(6 "Low education, SILC"))), ///
+		title("Educational Attainment") ///
+		subtitle("`subtitle'") ///
+		xtitle("Year", size(small)) ///
+		ytitle("Share", size(small)) ///
+		graphregion(color(white)) ///
+		xlabel(, labsize(small)) ///
+		ylabel(, labsize(small)) ///
+		legend(size(small) position(6) rows(2)) ///
+		note(`note', size(vsmall))
+
+	graph export "$dir_output_files/education/`saving'.jpg", replace width(2400) height(1350) quality(100)
+end
+
+
+* Prepare validation data
+use year dwt valid_edu_high valid_edu_med valid_edu_low valid_edu_na ///
+	demAge labC4 using "$dir_data/${country}-eusilc_validation_sample.dta", clear
+
+* Select sample
+keep if demAge >= 16
+
+* Redistribute NA share proportionally across 3 categories
+foreach v in valid_edu_high valid_edu_med valid_edu_low {
+	replace `v' = . if valid_edu_na == .
+}
+
+* Compute annual shares
+collapse (mean) valid_edu_high valid_edu_med valid_edu_low ///
+	[aw = dwt], by(year)
+
+save "$dir_data/temp_valid_stats.dta", replace
+
+* Prepare simulated data
+use run year sim_edu_high sim_edu_med sim_edu_low sim_edu_na labC4 ///
+	demAge using "$dir_data/simulation_sample.dta", clear
+
+* Select sample
+keep if demAge >= 16
+
+* Compute shares and sd
+collapse (mean) sim_edu_high sim_edu_med sim_edu_low, by(run year)
+
+collapse (mean) sim_edu_high sim_edu_med sim_edu_low ///
+		 (sd) sim_edu_high_sd = sim_edu_high ///
+		 sim_edu_med_sd = sim_edu_med ///
+		 sim_edu_low_sd = sim_edu_low ///
+		 , by(year)
+
+* Approx 95% confidence interval
+foreach varname in sim_edu_high sim_edu_med sim_edu_low {
+
+	gen `varname'_high = `varname' + 1.96*`varname'_sd
+	gen `varname'_low = `varname' - 1.96*`varname'_sd
+
+}
+
+* Combine datasets
+merge 1:1 year using "$dir_data/temp_valid_stats.dta", keep(3) nogen
+
+* Plot figure
+make_edu_plot_3cat, ///
+	saving("validation_${country}_education_3cat_ts_16plus_both") ///
+	note(`""Notes: Ages 16+.""')
+
+
+********************************************************************************
+* 2.1.1 : Educational attainment, 3 categories, age 16+, by gender
+********************************************************************************
+
+* Prepare validation data
+use year dwt valid_edu_high valid_edu_med valid_edu_low valid_edu_na ///
+	demMaleFlag demAge labC4 using ///
+	"$dir_data/${country}-eusilc_validation_sample.dta", clear
+
+* Select sample
+keep if demAge >= 16
+
+foreach v in valid_edu_high valid_edu_med valid_edu_low {
+	replace `v' = . if valid_edu_na == .
+}
+
+* Compute annual shares
+collapse (mean) valid_edu_high valid_edu_med valid_edu_low ///
+	[aw = dwt], by(year demMaleFlag)
+
+save "$dir_data/temp_valid_stats.dta", replace
+
+* Prepare simulated data
+use run year sim_edu_high sim_edu_med sim_edu_low sim_edu_na demMaleFlag ///
+	labC4 demAge using "$dir_data/simulation_sample.dta", clear
+
+* Select sample
+keep if demAge >= 16
+
+* Compute shares and sd
+collapse (mean) sim_edu_high sim_edu_med sim_edu_low, ///
+	by(run year demMaleFlag)
+
+collapse (mean) sim_edu_high sim_edu_med sim_edu_low ///
+		 (sd) sim_edu_high_sd = sim_edu_high ///
+		 (sd) sim_edu_med_sd = sim_edu_med ///
+		 (sd) sim_edu_low_sd = sim_edu_low ///
+		 , by(year demMaleFlag)
+
+* Approx 95% confidence interval
+foreach varname in sim_edu_high sim_edu_med sim_edu_low {
+
+	gen `varname'_high = `varname' + 1.96*`varname'_sd
+	gen `varname'_low = `varname' - 1.96*`varname'_sd
+
+}
+
+* Combine datasets
+merge 1:1 year demMaleFlag using "$dir_data/temp_valid_stats.dta", keep(3) nogen
+
+* Female
+preserve
+
+keep if demMaleFlag == 0
+
+make_edu_plot_3cat, ///
+	subtitle("Females") ///
+	saving("validation_${country}_education_3cat_ts_16plus_female") ///
+	note(`""Notes: Ages 16+.""')
+
+restore
+
+* Male
+preserve
+
+keep if demMaleFlag == 1
+
+make_edu_plot_3cat, ///
+	subtitle("Males") ///
+	saving("validation_${country}_education_3cat_ts_16plus_male") ///
+	note(`""Notes: Ages 16+.""')
+
+restore
+
+
+********************************************************************************
+* 2.2 : Educational attainment when leave education, 3 categories, age 16+
+********************************************************************************
+
+* Prepare validation data
+use year idPers dwt valid_edu_high valid_edu_med valid_edu_low labC4 ///
+	demAge using "$dir_data/${country}-eusilc_validation_sample.dta", clear
+
+* Select sample
+keep if demAge >= 16
+
+* Select relevant observations
+sort idPers year
+gen left_edu = 1 if idPers == idPers[_n-1] & ///
+	labC4 != 2 & labC4[_n-1] == 2 & year == year[_n-1]+1
+
+keep if left_edu == 1
+
+collapse (mean) valid_edu_high valid_edu_med valid_edu_low [aw = dwt], by(year)
+
+save "$dir_data/temp_valid_stats.dta", replace
+
+* Prepare simulated data
+use run year idPers sim_edu_high sim_edu_med sim_edu_low labC4 demAge ///
+	using "$dir_data/simulation_sample.dta", clear
+
+* Select sample
+keep if demAge >= 16
+
+* Select relevant observations
+sort idPers year
+gen left_edu_sim = 1 if idPers == idPers[_n-1] & ///
+	labC4 != "Student" & labC4[_n-1] == "Student" & year == year[_n-1]+1
+
+keep if left_edu_sim == 1
+
+collapse (mean) sim_edu_high sim_edu_med sim_edu_low, by(run year)
+
+collapse (mean) sim_edu_high sim_edu_med sim_edu_low ///
+		 (sd) sim_edu_high_sd = sim_edu_high ///
+		 sim_edu_med_sd = sim_edu_med ///
+		 sim_edu_low_sd = sim_edu_low ///
+		 , by(year)
+
+foreach varname in sim_edu_high sim_edu_med sim_edu_low {
+
+	gen `varname'_high = `varname' + 1.96*`varname'_sd
+	gen `varname'_low = `varname' - 1.96*`varname'_sd
+
+}
+
+merge 1:1 year using "$dir_data/temp_valid_stats.dta", keep(3) nogen
+
+* Plot figure
+make_edu_plot_3cat, ///
+	subtitle("Leaving education") ///
+	saving("validation_${country}_leave_education_3cat_ts_16plus_both") ///
+	note(`""Notes: Ages 16+.""')
+
+graph drop _all

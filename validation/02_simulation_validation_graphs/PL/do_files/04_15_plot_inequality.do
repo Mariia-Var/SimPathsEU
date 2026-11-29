@@ -112,7 +112,7 @@ twoway (rarea p90_p50_ratio_disp_high p90_p50_ratio_disp_low year, sort ///
 	ytitle("Ratio", size(small)) ///
 	xlabel(, labsize(small)) ///
 	ylabel(, labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) ///
 	note("Notes: Ratios computed using individual observations of benefit unit measure of equivalized disposable income.", ///
 	size(vsmall)) 
@@ -199,7 +199,7 @@ twoway (rarea p90_p10_ratio_disp_high p90_p10_ratio_disp_low year, sort ///
 	ytitle("Ratio", size(small)) ///
 	xlabel(, labsize(small)) ///
 	ylabel(, labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) ///
 	note("Notes: Ratios computed using individual observations of benefit unit measure of equivalized disposable income.", ///
 	size(vsmall)) 
@@ -274,7 +274,7 @@ twoway (rarea gini_high gini_low year, sort ///
 	ytitle("Coefficient", size(small)) ///
 	xlabel(, labsize(small)) ///
 	ylabel(, labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) ///
 	note("Notes: Gini coefficient computed using individual observations of benefit unit measure of equivalized disposable income.", ///
 	size(vsmall)) 

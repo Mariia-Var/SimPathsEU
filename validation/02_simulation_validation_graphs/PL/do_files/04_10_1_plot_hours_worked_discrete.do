@@ -103,8 +103,8 @@ twoway (bar prop_SILC x_SILC, barw(0.4) color(red%50)) ///
 	   ytitle("Proportion", size(small)) ///
        title("Share in Each Labour Hours Category") ///
 	   subtitle("Ages 16-65") ///
-       legend(order(1 "SILC" 2 "SimPaths" 3 "95% CI")) ///
-		legend(size(small)) ///	
+       legend(order(1 "SILC" 2 "SimPaths" 3 "95% CI") position(6) rows(1)) ///
+		legend(size(small) position(6) rows(1)) ///	
        graphregion(color(white)) ///
 	note("Notes: Years 2011-2023.", size(vsmall))
 
@@ -187,8 +187,8 @@ foreach y in `years' {
 	        ytitle("Proportion", size(small)) ///
 		 	title("Share in Each Labour Hours Category") ///
 			subtitle("`y'") ///
-	        legend(order(1 "SILC" 2 "SimPaths" 3 "95% CI")) ///
-			legend(size(small)) ///	
+	        legend(order(1 "SILC" 2 "SimPaths" 3 "95% CI") position(6) rows(1)) ///
+			legend(size(small) position(6) rows(1)) ///	
 	        graphregion(color(white)) ///
 			note("Notes: Ages 16-65. ", size(vsmall))
 
@@ -288,8 +288,8 @@ foreach y in `years' {
 			ytitle("Proportion", size(small)) ///
 		 	title("Share in Each Labour Hours Category") ///
 			subtitle("`y', `sextext'") ///
-			legend(order(1 "SILC" 2 "SimPaths" 3 "95% CI")) ///
-			legend(size(small)) ///	
+			legend(order(1 "SILC" 2 "SimPaths" 3 "95% CI") position(6) rows(1)) ///
+			legend(size(small) position(6) rows(1)) ///	
 			graphregion(color(white)) ///
 			note("Notes: Comparison for `sextext' in `y'.", size(vsmall))
 
@@ -350,7 +350,7 @@ twoway (line valid_hours year, sort color(cranberry) ///
 	ytitle("Hours per week", size(small)) ///
 	ylabel(33 [2] 40 ,labsize(small)) ///
 	xlabel(,labsize(small)) ///
-	legend(size(small)) ///	
+	legend(size(small) position(6) rows(1)) ///	
 	graphregion(color(white)) ///
 	note("Note: Statistics calculated on sample of working age employed and self-employed individuals.", ///
 	size(vsmall))	

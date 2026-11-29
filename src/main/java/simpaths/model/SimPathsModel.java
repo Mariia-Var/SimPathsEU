@@ -86,7 +86,7 @@ public class SimPathsModel extends AbstractSimulationManager implements EventLis
     @GUIparameter(description = "Simulated population size (base year)")
     private Integer popSize = 30000;
 
-    @GUIparameter(description = "Simulation first year [valid range 2011-2019]")
+    @GUIparameter(description = "Simulation first year [valid range: MIN_START_YEAR to MAX_START_YEAR in parameters.xlsx, or the _TRAINING pair with training data]")
     private Integer startYear = 2011;
 
     @GUIparameter(description = "Simulation ends at year")

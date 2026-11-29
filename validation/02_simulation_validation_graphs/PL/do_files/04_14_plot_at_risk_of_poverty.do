@@ -114,7 +114,7 @@ twoway (rarea arop_sim_high arop_sim_low year, sort color(green%20) ///
 	ytitle("Share", size(small)) ///
 	xlabel(, labsize(small)) ///
 	ylabel(, labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) ///
 	note("Note: Poverty line calculated within each year as 60% of the median equivalised disposable income of benefit unit. Calculated" "using individual level observations.", ///
 	size(vsmall))
@@ -203,7 +203,7 @@ twoway (rarea arop_sim_high arop_sim_low year, sort color(green%20) ///
 	ytitle("Share", size(small)) ///
 	xlabel(, labsize(small)) ///
 	ylabel(, labsize(small)) ///
-	legend(size(small)) ///
+	legend(size(small) position(6) rows(1)) ///
 	graphregion(color(white)) ///
 	note("Note: Poverty line calculated within each year as 60% of the median equivalised disposable income of benefit unit. Calculated" "using individual level observations.", ///
 	size(vsmall))

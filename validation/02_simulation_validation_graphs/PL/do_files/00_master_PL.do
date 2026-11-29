@@ -1,11 +1,11 @@
 /*******************************************************************************
 * PROJECT:              SimPaths EU
-* DO-FILE NAME:         00_master_ES.do
+* DO-FILE NAME:         00_master_PL.do
 * DESCRIPTION:          Runs the simulation validation and plotting do-files.
 * COUNTRY:              PL
 * DATA:                 EU-SILC UID and SimPaths simulation outputs
 * AUTHORS:              Ashley Burdett, Mariia Vartuzova
-* LAST UPDATE:          May 2026
+* LAST UPDATE:          November 2026
 ********************************************************************************
 * NOTES:
 *
@@ -26,7 +26,7 @@
 *   -----------------------------------------------------------------------
 *    Required input data
 *   -----------------------------------------------------------------------
-*   - ES_pooled_ipop.dta:
+*   - PL_pooled_ipop.dta:
 *     EU-SILC UID used to construct the observed validation targets.
 *     Located in the directory specified by dir_init_pop_data.
 *
@@ -39,8 +39,16 @@
 *     SimPaths alignment statistics used to construct the alignment
 *     target plots.
 *
+*   - README.md:
+*     Run configuration that SimPaths writes next to its CSV output,
+*     read by 05_write_graphs_readme.do.
+*
 *   - Any additional input files required by individual validation
 *     do-files.
+*
+*   A scenario is skipped, with a warning, if any of Person.csv,
+*   BenefitUnit.csv, Household.csv or AlignmentStatistics.csv is missing
+*   from its csv folder.
 *
 *   -----------------------------------------------------------------------
 *    User configuration
@@ -52,7 +60,7 @@
 *   1. Set dir_ind to the local SimPaths EU project directory.
 *
 *   2. Check dir_init_pop_data points to the folder containing the
-*      ES_pooled_ipop.dta dataset.
+*      PL_pooled_ipop.dta dataset.
 *
 *   3. Set dir_sim_output to the folder containing the SimPaths
 *      simulation outputs, organised by alignment scenario.
@@ -83,13 +91,23 @@
 *   simulated data, constructing simulated validation statistics,
 *   and generating the validation plots.
 *
-*   Intermediate data are stored in the validation data folder.
+*   Intermediate data are stored in the validation data folder. With
+*   clean_dta = 1 the simulated .dta files are deleted after each
+*   scenario, and all remaining .dta files (including the EU-SILC
+*   validation sample) at the end of the run. Set clean_dta = 0 to keep
+*   them, e.g. for debugging.
+*
 *   Figures are saved separately for each alignment scenario under:
 *
 *       path/graphs/<alignment_scenario>/
 *
 *   Subfolders organise plots by outcome, including employment,
 *   education, income, health, poverty, and alignment targets.
+*
+*   Each scenario's graphs folder also gets readmePL.txt
+*   (05_write_graphs_readme.do), recording the configuration of the
+*   simulated data the graphs were produced from. That do-file can also
+*   be run on its own, for one or all scenarios.
 * 
 
 *   -----------------------------------------------------------------------
@@ -174,24 +192,37 @@ global dir_ind "..."
 
 ///Users/ashleyburdett/Library/CloudStorage/Box-Box/CeMPA shared area/_SimPaths/_SimPathsEU
 
+//(MV) /Users/pineapple/Library/CloudStorage/OneDrive-UniversityofEssex/WorkCEMPA/SimPathsEU
+
 * Main folder containing simulation validation plot material 
 global path "${dir_ind}/validation/02_simulation_output_validation/PL/longitudinal_SILC"
+
+//(MV) ${dir_ind}/PL/PL_validation_MV_refactoredV2
 
 * Folder containing do-files 
 global dir_do_files "$path/do_files"  
 
-* Folder containing output data 
+* Folder containing output data (intermediate .dta files only; no inputs are
+* read from here)
 global dir_work "$path/data"
 global dir_data "$path/data"
+
+* Delete intermediate .dta files from $dir_data once they are no longer needed
+* 1 = delete (simulated files after each scenario, all .dta at the end of the run)
+* 0 = keep them, e.g. for debugging
+global clean_dta 1
 
 * Folder containing the UID dataset - ${country}_pooled_ipop.dta  >> EDIT <<
 global dir_init_pop_data "..."
 
 //dir_ind/input_processing/initial_populations/PL/data
+//(MV) $path/initpop_data
 
 * Folder containing SimPaths output: one subfolder per alignment scenario, 
 * each with a csv folder  >> EDIT <<
 global dir_sim_output "..."
+
+//(MV) $path/simulated_data
 
 
 /*******************************************************************************
@@ -225,6 +256,8 @@ global ls_cat "ZERO TWENTY FORTY FIFTY"
 global ls_cat_labour "TWENTY FORTY FIFTY"
 
 * Number of simulation runs included in the multi-run outputs  >> EDIT <<
+* Note: no worker do-file reads max_n_runs at present; the graphs use every
+* run in the SimPaths CSV output.
 global max_n_runs 3
 
 
@@ -245,13 +278,17 @@ do "${dir_do_files}/03_create_EU_SILC_validation_targets.do"
 *******************************************************************************/
 
 * List of SimPath Set ups to loop through	>> EDIT <<
-local alignments "..."
+* (a global, so that 05_write_graphs_readme.do can also read it)
+global alignments "..."
 
 /*
-alignment_00_populationOFF alignment_01_population alignment_02a_population_fertility alignment_02b_population_cohabitation alignment_02c_population_disability alignment_02d_population_inschool alignment_02e_population_retirement alignment_03_population_fertility_cohabitation alignment_04_population_fertility_cohabitation_employment
+alignment_00_populationOFF alignment_01_population alignment_02a_population_fertility alignment_02b_population_cohabitation alignment_02c_population_disability alignment_02d_population_inschool alignment_02e_population_retirement alignment_02f_population_employment alignment_03_population_cohabitation_employment alignment_04_population_fertility_cohabitation_employment
 */
 
-foreach align in `alignments' {
+* Scenarios skipped because their simulated output is incomplete
+global skipped_alignments ""
+
+foreach align in $alignments {
 
 
 /*******************************************************************************
@@ -261,7 +298,19 @@ foreach align in `alignments' {
 	* Simulated data CSV files folder
 	global dir_simulated_data "${dir_sim_output}/`align'/csv"
 	display in y "Alignment scenario: `align'"
-	
+
+	* Skip scenarios whose simulated output is incomplete
+	local missing_csv ""
+	foreach f in Person BenefitUnit Household AlignmentStatistics {
+		capture confirm file "$dir_simulated_data/`f'.csv"
+		if _rc local missing_csv "`missing_csv' `f'.csv"
+	}
+	if "`missing_csv'" != "" {
+		display as error "WARNING: skipping `align' - missing:`missing_csv'"
+		global skipped_alignments "$skipped_alignments `align'"
+		continue
+	}
+
 	* Graph storage folder
 	global dir_output_files "$path/graphs/`align'"
 
@@ -322,6 +371,44 @@ foreach align in `alignments' {
 	do "${dir_do_files}/04_17_plot_disability.do"
 
 	do "${dir_do_files}/04_18_plot_alignment_targets.do"
-	
-}	
+
+	* Readme with the simulation configuration behind these graphs
+	* (graphs/<alignment_scenario>/readme${country}.txt)
+	do "${dir_do_files}/05_write_graphs_readme.do" `align' ${country}
+
+
+/*******************************************************************************
+* CLEAN UP SIMULATION-SPECIFIC .DTA FILES
+*******************************************************************************/
+* Keeps the EU-SILC validation sample, which is reused by the next scenario
+
+	if $clean_dta {
+		local dta_files : dir "$dir_data" files "*.dta"
+		foreach f of local dta_files {
+			if lower("`f'") != lower("${country}-eusilc_validation_sample.dta") {
+				erase "$dir_data/`f'"
+			}
+		}
+	}
+
+}
+
+* Report scenarios that were skipped because simulated output was missing
+if "$skipped_alignments" != "" {
+	display as error "Skipped (incomplete simulated data): $skipped_alignments"
+}
+
+
+/*******************************************************************************
+* 4 - FINAL CLEAN UP
+*******************************************************************************/
+* Delete all remaining .dta files in the working folder (incl. EU-SILC sample)
+
+if $clean_dta {
+	local dta_files : dir "$dir_data" files "*.dta"
+	foreach f of local dta_files {
+		erase "$dir_data/`f'"
+	}
+	display in y "Intermediate .dta files removed from $dir_data"
+}
 	

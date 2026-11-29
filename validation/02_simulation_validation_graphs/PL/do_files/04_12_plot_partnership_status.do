@@ -82,7 +82,7 @@ twoway (rarea sim_partnered_high sim_partnered_low year, sort color(green%20) //
 	ytitle("Share", size(small)) ///
 	xlabel(,labsize(small)) ///
 	ylabel(0[0.1]0.9, labsize(small)) ///
-	legend(size(small)) ///	
+	legend(size(small) position(6) rows(1)) ///	
 	graphregion(color(white)) ///
 	note("Notes: ", size(vsmall))	
 
@@ -106,7 +106,7 @@ twoway (rarea sim_partnered_high sim_partnered_low year, sort color(green%20) //
 	ytitle("Share", size(small)) ///
 	xlabel(,labsize(small)) ///
 	ylabel(0[0.1]0.8, labsize(small)) ///
-	legend(size(small)) ///	
+	legend(size(small) position(6) rows(1)) ///	
 	graphregion(color(white)) ///
 	note("Notes: ", size(vsmall))	
 
@@ -183,7 +183,7 @@ forvalues i = 1/3 {
         ytitle("Share", size(small)) ///
         xlabel(, labsize(small)) ///
         ylabel(0(0.2)1, labsize(small)) ///
-        legend(size(small)) ///    
+        legend(size(small) position(6) rows(1)) ///    
         graphregion(color(white)) ///
         note("Notes: ", size(vsmall))    
         
@@ -284,7 +284,7 @@ foreach varname in partnered_children_0 partnered_children_1 ///
 		xtitle("") ///
 		ylabel(0[0.1]0.5,labsize(vsmall)) ///
 		xlabel(,labsize(vsmall)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white)) 
 
 }
@@ -320,7 +320,7 @@ foreach varname in single_children_0 single_children_1 single_children_2 ///
 		xtitle("") ///
 		ylabel(0[0.1]0.5,labsize(vsmall)) ///
 		xlabel(,labsize(vsmall)) ///
-		legend(size(small)) ///
+		legend(size(small) position(6) rows(1)) ///
 		graphregion(color(white)) 
 
 }

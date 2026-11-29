@@ -39,9 +39,13 @@
 *   - reg_RMSE excluded: diagnostics only, not a behavioural process.
 *   - Hyphenated sheet names (W1fa-sel etc.) stored in proc_sh_*; the corresponding
 *     Stata-valid proc_key uses an underscore (W1fa_sel).
+*   - Elig_pen_L1 (age = state pension age + 1) is a current-period regressor: its
+*     _L1 is an age offset, not a lag. Elig_pen_L1_Sp_L1 is the lag of Elig_pen_L1_Sp.
+*   - Pt in W1* is flagged choice-specific in schedule_check, not CHECK: W1 is scored
+*     with Pt = 0 and the part-time effect is applied per hours option at step 26.
 *
 * AUTHOR:       SimPaths team
-* LAST UPDATE:  2026-10-21
+* LAST UPDATE:  2026-11-29
 *******************************************************************************/
 
 version 15.1
@@ -284,10 +288,10 @@ local proc_desc_E2a               "Education attainment"
 local proc_desc_HO1               "Home ownership"
 local proc_desc_H1                "Health transitions"
 local proc_desc_H2                "Disability"
-local proc_desc_W1fa              "Wage - female FT"
-local proc_desc_W1ma              "Wage - male FT"
-local proc_desc_W1fb              "Wage - female PT"
-local proc_desc_W1mb              "Wage - male PT"
+local proc_desc_W1fa              "Wage - female, not employed t-1"
+local proc_desc_W1ma              "Wage - male, not employed t-1"
+local proc_desc_W1fb              "Wage - female, employed t-1"
+local proc_desc_W1mb              "Wage - male, employed t-1"
 local proc_desc_U1                "Partnership entry"
 local proc_desc_U2                "Partnership exit"
 local proc_desc_F1                "Fertility"
@@ -300,10 +304,10 @@ local proc_desc_SingleAC_Females  "Labour supply - single AC female"
 local proc_desc_SingleAC_Males    "Labour supply - single AC male"
 local proc_desc_I1a               "Income process (capital)"
 local proc_desc_I1b               "Income process (capital, alt.)"
-local proc_desc_W1fa_sel          "Emp. selection - female FT"
-local proc_desc_W1ma_sel          "Emp. selection - male FT"
-local proc_desc_W1fb_sel          "Emp. selection - female PT"
-local proc_desc_W1mb_sel          "Emp. selection - male PT"
+local proc_desc_W1fa_sel          "Emp. selection - female, not employed t-1"
+local proc_desc_W1ma_sel          "Emp. selection - male, not employed t-1"
+local proc_desc_W1fb_sel          "Emp. selection - female, employed t-1"
+local proc_desc_W1mb_sel          "Emp. selection - male, employed t-1"
 
 * ---- Outcome-category suffixes to strip (multi-outcome sheets; empty = none) ----
 local proc_cats_E2a               Low Medium
@@ -379,9 +383,14 @@ foreach pk of local proc_keys {
         }
 
         * ---- Determine lag status from suffix (X_L1) or prefix (L1_X) ----
+        *      Exception: in Elig_pen_L1 the _L1 is an age offset (age = state pension
+        *      age + 1), not a time lag, so it is a current-period regressor of its own
         local base "`s'"
         local lag  "c"
-        if regexm("`s'", "_L2$") {
+        if "`s'" == "Elig_pen_L1" {
+            local lag "c"
+        }
+        else if regexm("`s'", "_L2$") {
             local lag  "l2"
             local base = regexr("`s'", "_L2$", "")
         }
@@ -1018,7 +1027,7 @@ putexcel B16 = "Variables collapsed to one row per conceptual group, combining t
 putexcel A17 = "grouped_strict"
 putexcel B17 = "Same conceptual grouping as the grouped sheet, but rows are only merged when ALL lag values are identical across every model column. Rows with different lag patterns within the same conceptual group remain as separate rows. Columns A-B show the combined covariate codes and descriptions of the merged variables."
 putexcel A18 = "schedule_check"
-putexcel B18 = "Timing audit of every (model, covariate) pair that uses a current-period value (lag = c), comparing the position in the yearly schedule of the step that runs the model with the step that produces the covariate. Positions follow documentation/SimPathsEU_Schedule.xlsx (Order EU), with the order inside a step where it matters (H1 before H2; W1*-sel before W1*; I1a/I1b before labour supply). Flags: CHECK = producer runs later, so the c value still holds last year's value; same step = producer and consumer in the same step; OK = producer runs earlier; exogenous = not produced by a behavioural process (age, gender, region, macro, pension age); choice-specific = evaluated for each hours alternative inside the labour-supply step."
+putexcel B18 = "Timing audit of every (model, covariate) pair that uses a current-period value (lag = c), comparing the position in the yearly schedule of the step that runs the model with the step that produces the covariate. Positions follow documentation/SimPathsEU_Schedule.xlsx (Order EU), with the order inside a step where it matters (H1 before H2; W1*-sel before W1*; I1a/I1b before labour supply). Flags: CHECK = producer runs later, so the c value still holds last year's value; same step = producer and consumer in the same step; OK = producer runs earlier; exogenous = not produced by a behavioural process (age, gender, region, macro, pension age); choice-specific = evaluated for each hours alternative inside the labour-supply step; this includes Pt in W1*, which is scored at 0 and applied for each hours option (Person.getHourlyWageRate)."
 putexcel A19 = "notes"
 putexcel B19 = "This sheet."
 
@@ -1042,14 +1051,16 @@ putexcel A29 = "Hyphenated sheet names"
 putexcel B29 = "Employment-selection sheets are named W1fa-sel etc. in Excel. The corresponding Stata proc_key uses an underscore (W1fa_sel) for compatibility."
 putexcel A30 = "Column ordering"
 putexcel B30 = "Model columns follow the yearly schedule: R1a R1b | E1a E1b E2a | P1 | HO1 | H1 H2 | W1fa W1ma W1fb W1mb | W1fa_sel W1ma_sel W1fb_sel W1mb_sel | U1 U2 | F1 | I1a I1b | labour supply (7 types)."
+putexcel A31 = "Age offset"
+putexcel B31 = "In Elig_pen_L1 (age = state pension age + 1) the _L1 is an age offset, not a lag, so it is a current-period regressor of its own. Elig_pen_L1_Sp_L1 is the lag of Elig_pen_L1_Sp (partner one year past state pension age)."
 
 * ── Section 4: Grouped-sheet category rules ──────────────────────────────────
-putexcel A32 = "4. Grouping rules (grouped and grouped_strict sheets)", bold
-putexcel A33 = "Code",         bold
-putexcel B33 = "Group label",  bold
-putexcel C33 = "Base-variable patterns collapsed into this group", bold
+putexcel A33 = "4. Grouping rules (grouped and grouped_strict sheets)", bold
+putexcel A34 = "Code",         bold
+putexcel B34 = "Group label",  bold
+putexcel C34 = "Base-variable patterns collapsed into this group", bold
 
-local r = 34
+local r = 35
 foreach spec in ///
     "dgn|Gender|Dgn, Dgnsp (exact match)" ///
     "dag|Age|Dag, Dag_sq, Dagsq, Dag_knot*, Dag16 etc., Rcs*" ///
@@ -1118,7 +1129,8 @@ foreach spec in ///
     OK               Producer runs before consumer → c is already updated
     exogenous        Variable is not produced by any behavioural process
     choice-specific  Evaluated for each hours alternative inside the
-                     labour-supply step
+                     labour-supply step; includes Pt in W1*, which is
+                     scored at 0 and applied per hours option
 ============================================================================*/
 di as txt _n "Writing sheet: schedule_check"
 
@@ -1182,6 +1194,10 @@ __prod if regexm(bv_upper, "^(LES_C|LESSP|LESDF)") | bv_upper == "PT", step(26) 
 * Terms evaluated for each hours alternative inside the labour-supply step
 gen byte is_choice = regexm(bv_upper, "^(INCOMEDIV|INCOMESQDIV|MALELEISURE|FEMALELEISURE|HRS_40PLUS|FULLFIXEDCOST|PARTFIXEDCOST)")
 
+* Pt in the wage equations: W1 is scored with Pt = 0 (the full-time wage), and the part-time
+* effect is applied for each hours option in the labour-supply step (Person.getHourlyWageRate)
+gen byte is_pt_w1 = bv_upper == "PT" & inlist(proc_key, "W1fa", "W1ma", "W1fb", "W1mb")
+
 drop bv_upper
 
 * ---- flag ----
@@ -1196,6 +1212,9 @@ replace flag = "CHECK"           if producer_step != . & producer_key > consumer
 replace flag = "choice-specific" if is_choice
 replace producer_proc   = "LS alternative (per hours option)" if is_choice
 replace producer_module = "26 LabourMarketAndIncomeUpdate"    if is_choice
+replace flag = "choice-specific" if is_pt_w1
+replace producer_proc   = "Pt = 0 in W1; applied per hours option" if is_pt_w1
+replace producer_module = "26 LabourMarketAndIncomeUpdate"         if is_pt_w1
 
 * sort: issues first, then same step, then OK, then the rest; break ties by schedule position then variable name
 gen int flag_sort = 5
@@ -1211,7 +1230,7 @@ putexcel set "`OUTPUT_FILE'", sheet("schedule_check") modify
 
 putexcel A1 = "Schedule vs. lag-usage check", bold
 putexcel A2 = "Shows every (process, covariate) pair where a current-period value (lag = c) is used. The flag compares the schedule position (Order EU in documentation/SimPathsEU_Schedule.xlsx) of the step running the model with that of the step producing the covariate."
-putexcel A3 = "Flag meanings:   CHECK = producer runs AFTER consumer (c still holds last year's value);   same step = producer and consumer at the same schedule position;   OK = producer runs before consumer;   exogenous = not produced by any behavioural process;   choice-specific = evaluated per hours alternative in the labour-supply step."
+putexcel A3 = "Flag meanings:   CHECK = producer runs AFTER consumer (c still holds last year's value);   same step = producer and consumer at the same schedule position;   OK = producer runs before consumer;   exogenous = not produced by any behavioural process;   choice-specific = evaluated per hours alternative in the labour-supply step (incl. Pt in W1*, scored at 0 and applied per hours option)."
 
 putexcel A5 = "Covariate code",    bold
 putexcel B5 = "Covariate name",    bold

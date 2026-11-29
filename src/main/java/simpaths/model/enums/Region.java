@@ -19,7 +19,7 @@ public enum Region implements IntegerValuedEnum {
 	PL10("Centralno-Wschodni", 10), // "Centralno-Wschodni" =  Central + East = Centralny (1->7) + Wschodni (3->8)+ Województwo Mazowieckie (9)
 
 	// Spain (NUTS-1); drgn1 codes 1-7, as in the demRgn column of input/ES/InitialPopulations/population_initial_ES_<year>.csv.
-	// TODO: the code<->region correspondence below is still unverified - confirm it against the EUROMOD ES country report.
+	// Each code is the NUTS-1 digit of EU-SILC db040 (drgn1 in 02_create_variables_ES.do), so code n is NUTS-1 region ESn.
 	// The ES regression workbooks are estimated with ES1-ES6 as dummies and ES7 (Canarias) as the omitted category.
 	ES1("Noroeste", 1),
 	ES2("Noreste", 2),
