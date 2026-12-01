@@ -18,6 +18,7 @@ import org.apache.log4j.Logger;
 import simpaths.data.ManagerRegressions;
 import simpaths.data.Parameters;
 import simpaths.data.filters.ValidHomeownersCSfilter;
+import simpaths.data.statistics.WealthIncomeStatistics;
 import simpaths.experiment.SimPathsCollector;
 import simpaths.model.decisions.DecisionParams;
 import simpaths.model.decisions.States;
@@ -38,6 +39,10 @@ public class BenefitUnit implements EventListener, IDoubleSource, Weight, Compar
     @Transient private final SimPathsModel model;
     @Transient private final SimPathsCollector collector;
     @Transient public static long benefitUnitIdCounter = 1L;
+
+    // Scale of the random tie-break added to the income behind the Ydses_c5 quintiles (getYdsesRankingIncome), as the
+    // runiform() * 1e-5 of 02_create_variables_<CC>.do
+    public static final double YDSES_TIE_BREAK_SCALE = 1e-5;
 
     // database keys
     @EmbeddedId @Column(unique = true, nullable = false) private final PanelEntityKey key;
@@ -80,6 +85,10 @@ public class BenefitUnit implements EventListener, IDoubleSource, Weight, Compar
     @Enumerated(EnumType.STRING) private Region demRgn;        //Region of household.  Also used in findDonorHouseholdsByLabour method
     @Enumerated(EnumType.STRING) private Ydses_c5 yHhQuintilesMonthC5;
     @Transient private Double i_yNonBenHhGrossAsinh;
+    // This year's uniform draw for the Ydses_c5 tie-break (getYdsesRankingIncome), renewed in updateAttributes. It has
+    // its own stream, so the unit's other draws (innovations) are the same as without it.
+    @Transient private SplittableRandom ydsesTieBreakGenerator;
+    @Transient private double ydsesTieBreakDraw;
     private Dhhtp_c4 demCompHhC4;
     private String demCreatedByConstructor;
     private Boolean wealthPrptyFlag; // are any of the individuals in the benefit unit a homeowner? True / false
@@ -187,6 +196,8 @@ public class BenefitUnit implements EventListener, IDoubleSource, Weight, Compar
 
         this.statSeed = statSeed;
         innovations = new Innovations(9, statSeed);
+        ydsesTieBreakGenerator = new SplittableRandom(statSeed);
+        ydsesTieBreakDraw = ydsesTieBreakGenerator.nextDouble();
 
         this.i_demNChild0to2L1 = Indicator.False;
         this.dem4to12L1 = Indicator.False;
@@ -418,6 +429,7 @@ public class BenefitUnit implements EventListener, IDoubleSource, Weight, Compar
 
         // random draws
         innovations.getNewDoubleDraws();
+        ydsesTieBreakDraw = ydsesTieBreakGenerator.nextDouble();
     }
 
     protected void updateWealth() {
@@ -1737,20 +1749,7 @@ public class BenefitUnit implements EventListener, IDoubleSource, Weight, Compar
             double tmpHHYpnbihs_dv = (ypnbihsMaleMonthly + ypnbihsFemaleMonthly) / equivalisedWeight; //Equivalised
             setTmpHHYpnbihs_dv_asinh(asinh(tmpHHYpnbihs_dv)); //Asinh transformation of HH non-benefit income
 
-            //Based on the percentiles calculated by the collector, assign household to one of the quintiles of (equivalised) income distribution
-            if(collector.getStats() != null) { //Collector only gets initialised when simulation starts running
-                if(getTmpHHYpnbihs_dv_asinh() <= collector.getStats().getYdses_p20()) {
-                    yHhQuintilesMonthC5 = Ydses_c5.Q1;
-                } else if(getTmpHHYpnbihs_dv_asinh() <= collector.getStats().getYdses_p40()) {
-                    yHhQuintilesMonthC5 = Ydses_c5.Q2;
-                } else if(getTmpHHYpnbihs_dv_asinh() <= collector.getStats().getYdses_p60()) {
-                    yHhQuintilesMonthC5 = Ydses_c5.Q3;
-                } else if(getTmpHHYpnbihs_dv_asinh() <= collector.getStats().getYdses_p80()) {
-                    yHhQuintilesMonthC5 = Ydses_c5.Q4;
-                } else {
-                    yHhQuintilesMonthC5 = Ydses_c5.Q5;
-                }
-            }
+            assignYdses_c5();
         } else if(getOccupancy().equals(Occupancy.Single_Male)) {
 
             if (male != null) {
@@ -1765,19 +1764,7 @@ public class BenefitUnit implements EventListener, IDoubleSource, Weight, Compar
                 double tmpHHYpnbihs_dv = ypnbihsMaleMonthly / equivalisedWeight; //Equivalised
                 setTmpHHYpnbihs_dv_asinh(asinh(tmpHHYpnbihs_dv)); //Asinh transformation of HH non-benefit income
 
-                if(collector.getStats() != null) { //Collector only gets initialised when simulation starts running
-                    if(getTmpHHYpnbihs_dv_asinh() <= collector.getStats().getYdses_p20()) {
-                        yHhQuintilesMonthC5 = Ydses_c5.Q1;
-                    } else if(getTmpHHYpnbihs_dv_asinh() <= collector.getStats().getYdses_p40()) {
-                        yHhQuintilesMonthC5 = Ydses_c5.Q2;
-                    } else if(getTmpHHYpnbihs_dv_asinh() <= collector.getStats().getYdses_p60()) {
-                        yHhQuintilesMonthC5 = Ydses_c5.Q3;
-                    } else if(getTmpHHYpnbihs_dv_asinh() <= collector.getStats().getYdses_p80()) {
-                        yHhQuintilesMonthC5 = Ydses_c5.Q4;
-                    } else {
-                        yHhQuintilesMonthC5 = Ydses_c5.Q5;
-                    }
-                }
+                assignYdses_c5();
             } else
                 throw new RuntimeException("single male unit does not include a single male");
         } else {
@@ -1795,23 +1782,50 @@ public class BenefitUnit implements EventListener, IDoubleSource, Weight, Compar
                 double tmpHHYpnbihs_dv = ypnbihsFemaleMonthly / equivalisedWeight; //Equivalised
                 setTmpHHYpnbihs_dv_asinh(asinh(tmpHHYpnbihs_dv)); //Asinh transformation of HH non-benefit income
 
-                if(collector.getStats() != null) { //Collector only gets initialised when simulation starts running
-
-                    if(getTmpHHYpnbihs_dv_asinh() <= collector.getStats().getYdses_p20()) {
-                        yHhQuintilesMonthC5 = Ydses_c5.Q1;
-                    } else if(getTmpHHYpnbihs_dv_asinh() <= collector.getStats().getYdses_p40()) {
-                        yHhQuintilesMonthC5 = Ydses_c5.Q2;
-                    } else if(getTmpHHYpnbihs_dv_asinh() <= collector.getStats().getYdses_p60()) {
-                        yHhQuintilesMonthC5 = Ydses_c5.Q3;
-                    } else if(getTmpHHYpnbihs_dv_asinh() <= collector.getStats().getYdses_p80()) {
-                        yHhQuintilesMonthC5 = Ydses_c5.Q4;
-                    } else {
-                        yHhQuintilesMonthC5 = Ydses_c5.Q5;
-                    }
-                }
+                assignYdses_c5();
             } else
                 throw new RuntimeException("single female unit does not include a single male");
         }
+    }
+
+    /**
+     * Assigns the income quintile (Ydses_c5) from the cut-offs the collector computed at the end of last year, comparing
+     * them with the unit's tie-broken income ({@link #getYdsesRankingIncome()}), the measure they were computed on.
+     */
+    private void assignYdses_c5() {
+        WealthIncomeStatistics stats = collector.getStats();
+        if (stats == null)
+            return; //Collector only gets initialised when simulation starts running
+        yHhQuintilesMonthC5 = ydsesQuintile(getYdsesRankingIncome(),
+                stats.getYdses_p20(), stats.getYdses_p40(), stats.getYdses_p60(), stats.getYdses_p80());
+    }
+
+    /**
+     * The quintile of {@code rankingIncome} given the cut-offs P20, P40, P60 and P80: Q1 up to and including P20, Q2 up
+     * to and including P40, and so on.
+     */
+    public static Ydses_c5 ydsesQuintile(double rankingIncome, double p20, double p40, double p60, double p80) {
+        if (rankingIncome <= p20) return Ydses_c5.Q1;
+        if (rankingIncome <= p40) return Ydses_c5.Q2;
+        if (rankingIncome <= p60) return Ydses_c5.Q3;
+        if (rankingIncome <= p80) return Ydses_c5.Q4;
+        return Ydses_c5.Q5;
+    }
+
+    /**
+     * The income the Ydses_c5 quintiles are cut on and assigned from: equivalised gross non-benefit income of the
+     * responsible adults (asinh) plus u × {@link #YDSES_TIE_BREAK_SCALE}, where u is this year's uniform draw of the
+     * benefit unit. It replicates {@code yhhnb_asinh_jittered} in {@code 02_create_variables_<CC>.do}. The jitter only
+     * breaks ties. About a third of units have zero income; without it they all fall in Q1 (P20 is 0) and Q2 is left
+     * almost empty. With it they are split at random between Q1 and Q2. Each unit draws once a year, so the collector's
+     * cut-offs and the unit's assignment use the same value, and partners share it.
+     */
+    public double getYdsesRankingIncome() {
+        return ydsesRankingIncome(getTmpHHYpnbihs_dv_asinh(), ydsesTieBreakDraw);
+    }
+
+    public static double ydsesRankingIncome(double incomeAsinh, double uniformDraw) {
+        return incomeAsinh + uniformDraw * YDSES_TIE_BREAK_SCALE;
     }
 
     public int getSize() {
