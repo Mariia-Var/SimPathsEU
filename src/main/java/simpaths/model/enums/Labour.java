@@ -22,9 +22,9 @@ public enum Labour implements IntegerValuedEnum {
     CATEGORY_HU_1(11, 1, 39, 1, 39),
     CATEGORY_HU_2(12, 40, 40, 40, 40),
     CATEGORY_HU_3(13, 41, 48, 41, 48),    // [41-48]
-    //PL; bands as EL, representative hours as in the labour-supply estimation (temp_lhw_dobs in "1-input and output data-std model.do", also used for adult children)
+    //PL; bands as EL except that the first starts at 6 hours (02_create_variables_PL.do codes 0-5 hours as not employed), representative hours as in the labour-supply estimation (temp_lhw_dobs in "1-input and output data-std model.do", also used for adult children)
     //int categoryId, int femaleMin, int femaleMax, int maleMin, int maleMax, int femaleRep, int maleRep
-    CATEGORY_PL_1(21, 1, 39, 1, 39, 20, 20),  //sub categoryId 20 to 1
+    CATEGORY_PL_1(21, 6, 39, 6, 39, 20, 20),  // [6-39]; sub categoryId 20 to 1
     CATEGORY_PL_2(22, 40, 40, 40, 40, 40, 40),
     CATEGORY_PL_3(23, 41, 80, 41, 80, 50, 50),    // [41-80]
 
@@ -85,7 +85,7 @@ public enum Labour implements IntegerValuedEnum {
 
     // Gender-aware conversion methods
     public static Labour convertHoursToLabour(double hoursWorked, Gender gender) {
-        // fewer than MIN_HOURS_EMPLOYED hours (ES: 1-5) lie outside the estimated choice set
+        // fewer than MIN_HOURS_EMPLOYED hours (ES and PL: 1-5) lie outside the estimated choice set
         if (hoursWorked <= 0 || hoursWorked < Parameters.MIN_HOURS_EMPLOYED) return ZERO;
 
         return switch (gender) {

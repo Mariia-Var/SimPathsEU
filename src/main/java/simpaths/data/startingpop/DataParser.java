@@ -378,8 +378,8 @@ public class DataParser {
 	 * to not-employed on zero hours. MIN_HOURS_EMPLOYED is the country's value from parameters.xlsx, read by
 	 * Parameters.databaseSetup before the populations are parsed.
 	 *
-	 * <p>Each country's lowest positive labour-supply band starts at MIN_HOURS_EMPLOYED (Spain's
-	 * Labour.CATEGORY_ES_1 at six hours a week), so Labour.convertHoursToLabour() maps anyone reported as employed
+	 * <p>Each country's lowest positive labour-supply band starts at MIN_HOURS_EMPLOYED (Labour.CATEGORY_ES_1
+	 * and CATEGORY_PL_1 at six hours a week), so Labour.convertHoursToLabour() maps anyone reported as employed
 	 * on fewer hours to Labour.ZERO. Such a person enters the simulation employed on zero hours, and stays in that state until
 	 * BenefitUnit.updateActivity() recodes them after the first labour-supply update. Dropping the
 	 * marginal employment here instead keeps activity status, hours and labour band consistent from the
@@ -391,8 +391,8 @@ public class DataParser {
 	 * the year before. The initial populations carry no lagged hours, so current marginal attachment is
 	 * the only evidence available for the lag.
 	 *
-	 * <p>Where MIN_HOURS_EMPLOYED is one (PL), no positive whole number of hours converts to Labour.ZERO,
-	 * so the recode only reaches anyone reported as employed on zero hours.
+	 * <p>The ES and PL initial populations already code 0-5 hours as not employed (02_create_variables_<CC>.do),
+	 * so for them the recode is a safeguard that changes no one.
 	 */
 	private static String marginalEmploymentRecode(String personTable) {
 

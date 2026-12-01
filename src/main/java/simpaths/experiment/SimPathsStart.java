@@ -560,7 +560,7 @@ public class SimPathsStart implements ExperimentBuilder {
 		// this path (unlike runGUIlessSetup) never calls databaseSetup, so load the country's parameters.xlsx
 		// here, before either branch below: otherwise marginalEmploymentRecode would recode the starting
 		// population against the Java default MIN_HOURS_EMPLOYED instead of the country's workbook value
-		// (e.g. PL's 1, not the default 6), and a tax-only setup (choices[2]/[3]/[4] alone) would build donor
+		// (ES and PL both set 6, the default, today), and a tax-only setup (choices[2]/[3]/[4] alone) would build donor
 		// matching keys from Java-default thresholds while the simulation later matches against workbook values
 		Parameters.loadCountrySpecificParameters(country);
 
