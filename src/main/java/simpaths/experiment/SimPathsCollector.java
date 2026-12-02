@@ -614,7 +614,7 @@ public class SimPathsCollector extends AbstractSimulationCollectorManager implem
 
     /*
      * Cut-offs of the benefit-unit income quintiles (Ydses_c5): equivalised gross non-benefit income of the
-     * responsible adults, asinh. BenefitUnit.calculateBUIncome assigns the quintiles from them.
+     * responsible adults, asinh, with a random tie-break. BenefitUnit.calculateBUIncome assigns the quintiles from them.
      */
     private class Ydses_c5 implements IDoubleSource {
 
@@ -642,7 +642,8 @@ public class SimPathsCollector extends AbstractSimulationCollectorManager implem
      * The Ydses_c5 cut-offs (P20, P40, P60, P80), ranked over persons as the estimation ranks them. The estimation
      * cuts ydses_c5 with an unweighted xtile over everyone but dependent children
      * ({@code 02_create_variables_<CC>.do}), so each unit's income counts once for each of its adults: twice for a
-     * couple, once for a single.
+     * couple, once for a single. The income ranked is the tie-broken one ({@link BenefitUnit#getYdsesRankingIncome()},
+     * the do-file's {@code yhhnb_asinh_jittered}), so P20 falls among the zero incomes rather than at 0.
      */
     static double[] ydsesCutoffs(Collection<BenefitUnit> benefitUnits) {
         int nPersons = 0;
@@ -651,7 +652,7 @@ public class SimPathsCollector extends AbstractSimulationCollectorManager implem
         double[] values = new double[nPersons];
         int ii = 0;
         for (BenefitUnit benefitUnit : benefitUnits) {
-            double income = benefitUnit.getTmpHHYpnbihs_dv_asinh();
+            double income = benefitUnit.getYdsesRankingIncome();
             for (int aa = 0; aa < benefitUnit.getNumberAdults(); aa++)
                 values[ii++] = income;
         }
