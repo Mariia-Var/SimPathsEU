@@ -67,6 +67,10 @@ public class SimPathsStart implements ExperimentBuilder {
 	// to run; when true, the explicit CLI value wins and auto-detect is skipped.
 	private static boolean trainingFlagExplicit = false;
 
+	// Tracks whether -c was given on the command line, so that the GUI can say it is ignoring it when
+	// it uses the country in DatabaseCountryYear.xlsx instead
+	private static boolean countryExplicit = false;
+
 	// Tracks whether -s/--startYear was given on the command line. When false, runGUIlessSetup
 	// recomputes the default start year once the country workbook is loaded and training mode
 	// (explicit -t, or auto-detected) is resolved, instead of keeping the value resetCommandLineState
@@ -102,40 +106,10 @@ public class SimPathsStart implements ExperimentBuilder {
 			return;
 		}
 
-		// Determine the country-specific input path
-		String dbCountryYearPath = Parameters.INPUT_DIRECTORY	 + File.separator + Parameters.DatabaseCountryYearFilename + ".xlsx";
-
-
-		// Load last used country and year from Excel, if it exists
-		MultiKeyCoefficientMap lastDatabaseCountryAndYear = null;
-		File dbFile = new File(dbCountryYearPath);
-		if (dbFile.exists()) {
-			lastDatabaseCountryAndYear = ExcelAssistant.loadCoefficientMap(dbCountryYearPath, "Data", 1);
-		}
-
-		// If Excel file exists, read country and startYear; otherwise, use GUI to select
-		if (lastDatabaseCountryAndYear != null) {
-			// Determine the country from the Excel file
-			if (lastDatabaseCountryAndYear.keySet().stream().anyMatch(key -> key.toString().equals("MultiKey[EL]"))) {
-				country = Country.EL;
-			} else if (lastDatabaseCountryAndYear.keySet().stream().anyMatch(key -> key.toString().equals("MultiKey[IT]"))) {
-				country = Country.IT;
-			} else if (lastDatabaseCountryAndYear.keySet().stream().anyMatch(key -> key.toString().equals("MultiKey[ES]"))) {
-				country = Country.ES;
-			} else if (lastDatabaseCountryAndYear.keySet().stream().anyMatch(key -> key.toString().equals("MultiKey[HU]"))) {
-				country = Country.HU;
-			} else if (lastDatabaseCountryAndYear.keySet().stream().anyMatch(key -> key.toString().equals("MultiKey[PL]"))) {
-				country = Country.PL;
-			} else {
-				throw new IllegalArgumentException("Country not recognised in Excel file. Please select one of the available countries (EL, IT, ES, HU, PL).");
-			}
-
-			// Set startYear from Excel
-			String valueYear = lastDatabaseCountryAndYear.getValue(country.toString()).toString();
-			startYear = Integer.parseInt(valueYear);
-		} else {
+		// Load last used country and year from Excel, if it exists; otherwise, use GUI to select
+		if (!loadRecordedCountryAndYear()) {
 			// File does not exist: first run, let user select country and year via GUI
-			System.out.println("No previous country/year file found in " + dbCountryYearPath + ". Please select country and start year.");
+			System.out.println("No previous country/year file found in " + dbCountryYearPath() + ". Please select country and start year.");
 			chooseCountryAndStartYear(); // GUI will update `country` and `startYear` and create the Excel file
 		}
 
@@ -161,6 +135,45 @@ public class SimPathsStart implements ExperimentBuilder {
 		if (!showGui) {
 			runHeadlessSimulation(engine);
 		}
+	}
+
+	private static String dbCountryYearPath() {
+		return Parameters.INPUT_DIRECTORY + File.separator + Parameters.DatabaseCountryYearFilename + ".xlsx";
+	}
+
+	/**
+	 * Sets `country` and `startYear` from input/DatabaseCountryYear.xlsx, the country and start year of the last
+	 * setup. Returns false, leaving both unchanged, if the file does not exist.
+	 */
+	private static boolean loadRecordedCountryAndYear() {
+
+		MultiKeyCoefficientMap lastDatabaseCountryAndYear = null;
+		if (new File(dbCountryYearPath()).exists()) {
+			lastDatabaseCountryAndYear = ExcelAssistant.loadCoefficientMap(dbCountryYearPath(), "Data", 1);
+		}
+		if (lastDatabaseCountryAndYear == null) {
+			return false;
+		}
+
+		// Determine the country from the Excel file
+		if (lastDatabaseCountryAndYear.keySet().stream().anyMatch(key -> key.toString().equals("MultiKey[EL]"))) {
+			country = Country.EL;
+		} else if (lastDatabaseCountryAndYear.keySet().stream().anyMatch(key -> key.toString().equals("MultiKey[IT]"))) {
+			country = Country.IT;
+		} else if (lastDatabaseCountryAndYear.keySet().stream().anyMatch(key -> key.toString().equals("MultiKey[ES]"))) {
+			country = Country.ES;
+		} else if (lastDatabaseCountryAndYear.keySet().stream().anyMatch(key -> key.toString().equals("MultiKey[HU]"))) {
+			country = Country.HU;
+		} else if (lastDatabaseCountryAndYear.keySet().stream().anyMatch(key -> key.toString().equals("MultiKey[PL]"))) {
+			country = Country.PL;
+		} else {
+			throw new IllegalArgumentException("Country not recognised in Excel file. Please select one of the available countries (EL, IT, ES, HU, PL).");
+		}
+
+		// Set startYear from Excel
+		String valueYear = lastDatabaseCountryAndYear.getValue(country.toString()).toString();
+		startYear = Integer.parseInt(valueYear);
+		return true;
 	}
 
 	private static void runHeadlessSimulation(SimulationEngine engine) {
@@ -271,6 +284,7 @@ public class SimPathsStart implements ExperimentBuilder {
 			if (cmd.hasOption("c")) {
 				try {
 					country = Country.valueOf(cmd.getOptionValue("c"));
+					countryExplicit = true;
 				} catch (Exception e) {
 					throw new IllegalArgumentException("Code '" + cmd.getOptionValue("c") + "' not a valid country.");
 				}
@@ -336,6 +350,7 @@ public class SimPathsStart implements ExperimentBuilder {
 		rewritePolicySchedule = false;
 		reuseExistingDatabase = defaultReuseExistingDatabase;
 		trainingFlagExplicit = false;
+		countryExplicit = false;
 		startYearExplicit = false;
 	}
 
@@ -368,6 +383,21 @@ public class SimPathsStart implements ExperimentBuilder {
 		model.setCollector(collector);
 	}
 
+	/**
+	 * Auto-detect training mode for `country`, only when -t/--training was NOT passed on the command line:
+	 * if input/<country>/InitialPopulations/*.csv is empty, fall back to training data. Call it once `country`
+	 * is final (after -c, or after the GUI's country choice).
+	 */
+	private static void autoDetectTrainingFlag() {
+		if (trainingFlagExplicit) return;
+		Collection<File> testList = FileUtils.listFiles(new File(Parameters.getInputDirectoryInitialPopulations(country)), new String[]{"csv"}, false);
+		if (testList.size() == 0) {
+			Parameters.setTrainingFlag(true);
+			System.out.println("No CSV files found under " + Parameters.getInputDirectoryInitialPopulations(country)
+					+ " — auto-switching to training data (Parameters.trainingFlag = true).");
+		}
+	}
+
 	private static void runGUIlessSetup(int option) throws FileNotFoundException {
 
 		// Load the country's parameters.xlsx first, so that validateStartYear below (and the second call in
@@ -375,16 +405,7 @@ public class SimPathsStart implements ExperimentBuilder {
 		// databaseSetup, instead of validating against the Java defaults here and the workbook values later
 		Parameters.loadCountrySpecificParameters(country);
 
-		// Auto-detect training mode only when -t/--training was NOT passed on the command line.
-		// If actual InitialPopulations/<country>/*.csv is empty, fall back to training data.
-		if (!trainingFlagExplicit) {
-			Collection<File> testList = FileUtils.listFiles(new File(Parameters.getInputDirectoryInitialPopulations(country)), new String[]{"csv"}, false);
-			if (testList.size() == 0) {
-				Parameters.setTrainingFlag(true);
-				System.out.println("No CSV files found under " + Parameters.getInputDirectoryInitialPopulations(country)
-						+ " — auto-switching to training data (Parameters.trainingFlag = true).");
-			}
-		}
+		autoDetectTrainingFlag();
 
 		// resetCommandLineState assigned this default before the country workbook was loaded and before
 		// training mode (explicit -t, or just auto-detected above) was known; recompute it now unless the
@@ -542,17 +563,23 @@ public class SimPathsStart implements ExperimentBuilder {
 		boolean[] choices = startUpOptions.getChoices();
 
 		if (choices[0]) {
-			// choose the country and the simulation start year
-			if (!trainingFlagExplicit) {
-				Collection<File> testList = FileUtils.listFiles(new File(Parameters.getInputDirectoryInitialPopulations(country)), new String[]{"csv"}, false);
-				if (testList.size() == 0) {
-					Parameters.setTrainingFlag(true);
-					System.out.println("No CSV files found under " + Parameters.getInputDirectoryInitialPopulations(country)
-							+ " — auto-switching to training data (Parameters.trainingFlag = true).");
-				}
-			}
+			// choose the country and the simulation start year (written to DatabaseCountryYear.xlsx)
 			chooseCountryAndStartYear();
+		} else {
+			// no country chosen here: use the one in DatabaseCountryYear.xlsx, which main reads again for the run,
+			// so that the setup steps ticked below build for the country that is then simulated. Before this,
+			// `country` holds the default (PL) or the -c value
+			Country requestedCountry = countryExplicit ? country : null;
+			if (!loadRecordedCountryAndYear()) {
+				System.out.println("No previous country/year file found in " + dbCountryYearPath() + ". Please select country and start year.");
+				chooseCountryAndStartYear();
+			} else if (requestedCountry != null && requestedCountry != country) {
+				System.out.println("Ignoring -c " + requestedCountry + " in the GUI: using " + country + " from "
+						+ dbCountryYearPath() + ". Tick 'Change country and/or simulation start year' to switch country.");
+			}
 		}
+		// check the data of the country now final, not of the default or -c country held before the dialog
+		autoDetectTrainingFlag();
 
 		String taxDonorInputFilename = "tax_donor_population_" + country;
 		Parameters.setTaxDonorInputFileName(taxDonorInputFilename);
