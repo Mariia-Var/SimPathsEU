@@ -1,26 +1,11 @@
 **************************************************************************
-* 			Poland EM data (PL_2019_b3.txt data)
+* 		Project: Simpaths_EU   
 *       for adult children, split households, run EM
 ************************************************************************
 /*This code extracts adult children who were excluded from the standard labour supply sample 
 and prepares them as a separate estimation group */
 
 global file_log="input_output_data-adult children"
-
-global n_choices = 4           // 4 choices: no work, plus 3 hours brackets. 						   
-global n_workchoices = $n_choices - 1     // 3 choices with positive supply of hours, 1 choice with 0 hours. 	
-
-*HU 2018 hours discretisation 
-*female
-global min_hours_1_0 = 1		// min hrs for [1,39] 
-global min_hours_2_0 = 40		// min hrs for [40,49]
-global min_hours_3_0 = 41       // min hrs for [41,+∞)
-
-*male
-global min_hours_1_1 = 1		// min hrs for [1,39]  
-global min_hours_2_1 = 40		//  min hrs for [40,49]
-global min_hours_3_1 = 41       // min hrs for [41,+∞)
-
 
 cd "$local_data"
 pwd
@@ -252,7 +237,7 @@ replace temp_with_singles=(temp_with_singles>0)   //dummy of at least one family
 
 bysort idhh: egen temp_with_couples=total(temp_couples), missing
 replace temp_with_couples=(temp_with_couples>0)   //dummy of at least one family member is "couples"
-count if temp_singles==1 & temp_n_ch>0 //332 obs 
+count if temp_singles==1 & temp_n_ch>0 
 
 //check whether a not flexible individual can have temp_with_couples=1 and temp_with_singles=1 at the same time : no such cases 
 su dag if temp_with_singles==1 &temp_with_couples==1 &temp_not_flexible==1  //they are <16 and either pre-school or student
@@ -265,7 +250,7 @@ count if temp_with_singles==1 &temp_with_couples==1  //0 obs
 //count if there are more than one flexible workers (lone parent+child aged between 16 and 18 and not student) in a "singles"' household
 gen worker_count=(temp_not_flexible==0)
 bysort idhh: egen number_workers_singleshh=total(worker_count) if temp_singles==1, missing
-su number_workers_singleshh
+su number_workers_singles
 count if number_workers_singleshh>1 & temp_singles==1   //0 obs
 //duplicates report idhh if number_workers_singleshh>1 & temp_singles==1  
 
@@ -279,7 +264,7 @@ assert number_workers_coupleshh==2 if temp_couples==1
 
 duplicates report idperson  //count how many unique individuals there are
 
-count if temp_p_student //16 obs 
+count if temp_p_student 
 //dropping
 drop if temp_with_singles==1 &temp_with_couples==1  //0 obs dropped
 duplicates report idperson  //count how many unique individuals there are
@@ -371,6 +356,7 @@ drop partner_temp_bracket*
 *------------------------------------------------------------
 * Earnings
 *------------------------------------------------------------	
+/*
 cap drop yem yse 
 gen yem = yempj + yemtj
 gen yse = yseag + ysebs
@@ -402,7 +388,99 @@ gen temp_yem=yem
 gen temp_yse=yse
 drop yem yse
 *NOTE: for both the actual and counter-factural states, yem and yse are computed using wage*discretised hours of work. This now holds automatically because wage is generated as income/discritized hours
+*/
 
+
+*------------------------------------------------------------
+* Load part-time wage coefficients
+*------------------------------------------------------------
+
+* Female coefficient
+preserve
+use "${path}/regression estimates/temp_heckman_female.dta", clear
+quietly summarize coefficient if equation == "wage" & term == "1.Pt", meanonly
+assert r(N) == 1
+local b_pt_female = r(mean)
+restore
+
+
+* Male coefficient
+preserve
+use "${path}/regression estimates/temp_heckman_male.dta", clear
+quietly summarize coefficient if equation == "wage" & term == "1.Pt", meanonly
+assert r(N) == 1
+local b_pt_male = r(mean)
+restore
+
+
+* 1. Classify individuals by their main income source
+
+cap drop yem yse 
+gen yem = yempj + yemtj
+gen yse = yseag + ysebs
+
+gen temp_em = (yem > yse | (yem == yse & yem != 0))
+gen temp_se = (yse > yem)
+gen temp_nonworker = (yem == 0 & yse == 0)
+
+assert temp_em == (1 - temp_se) if yem != 0 | yse != 0
+assert temp_em + temp_se + temp_nonworker == 1
+
+
+* 2. Calculate earnings under each counterfactual alternative
+
+display "Female part-time wage coefficient: " `b_pt_female'
+display "Male part-time wage coefficient: " `b_pt_male'
+display "Female exponentiated PT coefficient: " exp(`b_pt_female')
+display "Male exponentiated PT coefficient: " exp(`b_pt_male')
+
+forvalues m = 0/$n_workchoices {
+    forvalues f = 0/$n_workchoices {
+
+        * Start with baseline hourly wage
+        gen double temp_wage_`m'`f' = yivwg
+
+        * Apply part-time wage adjustment (<25 hours)
+        replace temp_wage_`m'`f' = yivwg * exp(`b_pt_female') if dgn == 0 & inrange(lhw_`m'`f', 1, 25) & yivwg > 0
+        replace temp_wage_`m'`f' = yivwg * exp(`b_pt_male')   if dgn == 1 & inrange(lhw_`m'`f', 1, 25) & yivwg > 0
+
+
+        * Initialise earnings variables
+        gen double yem_`m'`f' = .
+        gen double yse_`m'`f' = .
+
+
+        * Employed workers
+        replace yem_`m'`f' = temp_wage_`m'`f' * lhw_`m'`f' * 4.3  if temp_em == 1
+        replace yse_`m'`f' = 0 if temp_em == 1
+
+
+        * Self-employed workers
+        replace yse_`m'`f' = temp_wage_`m'`f' * lhw_`m'`f' * 4.3  if temp_se == 1
+        replace yem_`m'`f' = 0 if temp_se == 1
+
+
+        * Non-workers: assign counterfactual earnings to employment
+        replace yem_`m'`f' = temp_wage_`m'`f' * lhw_`m'`f' * 4.3 if temp_nonworker == 1
+        replace yse_`m'`f' = 0 if temp_nonworker == 1
+    }
+}
+
+
+* 3. Preserve actual earnings and remove original variables
+
+gen temp_yem = yem
+gen temp_yse = yse
+
+drop yem yse
+
+
+* NOTE:
+* Actual earnings are preserved in temp_yem and temp_yse.
+* Counterfactual earnings are calculated using the
+* alternative-specific hourly wage and discretised hours.
+* The part-time wage adjustment is applied only to
+* alternatives involving 1-25 working hours.
 
 *-----------------------------------------------------------------------------------
 * Generation of new identifiers for each LS alternative
@@ -528,42 +606,12 @@ assert temp_choicehh==. if temp_not_flexible==1
 /*SIMULATED BENEFITS:
 Do not worry about them as EUROMOD calculates
 the right amount in all choices, given other variables are set correctly.
-
-*the code below is not relevant for PL 
-*Notes about bunct_s (unemployment benefit (JSA)): PARTLY SIMULATED, i.e. IT IS SIMULATED BUT THE SIMULATION TAKES SOME VALUES FROM THE DATA. YOU CAN CONSIDER THAT AS "SIMULATED"
-//check which variables are used to simulate and manipulate those variables rather than the bunct_s per se, to make bunct_s=0:
-preserve
-keep id* les bunct
-rename les temp_les
-rename bunct temp_bunct
-save les_bunct,replace //store the original les and bunct for future use if needed
-restore
-replace les=5 if temp_singles==1|temp_couples==1
-replace bunct=0 if temp_singles==1|temp_couples==1
 */
 
 // @@@ BENEFITS COUNTERFACTUAL ALLOCATION: ASSUMPTION #2(B1) @@@
 /*BENEFITS NOT SIMULATED, COMPATIBLE WITH A WORKING CONDITION BUT DEPEND ON YEM\LHW:
 Set them to zero (Otherwise they are positive only in the observed choice and not modelled in the other choices, 
 and this creates a bias in the estimates of the utility function).*/
-/*Italy 
-drop if (bmals>0|bmase>0)& lhw==0 & (temp_singles==1|temp_couples==1) // bmals:Maternity payments (lump sum); bmase:Maternity payments (only self emp).
-duplicates report temp_idorigperson2  //count how many unique individuals there are
-di r(unique_value)
-
-replace bsa00=0 if temp_singles==1|temp_couples==1   //Social assistance(Minimum Insertion Income )
-replace bsa01=0 if temp_singles==1|temp_couples==1   //Social assistance (Basic Needs Debit Card )
-*/
-/*UK
-replace bot=0 if temp_singles==1|temp_couples==1   //other benefits
-drop if (bmaer>0|bmana>0)& lhw==0 & (temp_singles==1|temp_couples==1) // bmaer: Statutory maternity pay; bmana: Maternity Allowance (Only 40 obs are dropped from the original whole sample)
-*Notes about maternity leave:
-// Assume that one who receives at least one of the these benefits (Statutory maternity pay (bmaer) or Maternity Allowance (bmana)) 
-//as being on maternity leave but think of them as “working”.
-*/
-
-/*DP: No such benefits in HU (materinity ones are simulated)*/
-
 /*PL: 
 fre bcc	//Supplement to the family allowance for parents who take unpaid childcare leave to care for a young child.
 fre bchunlp //benefit for unemployed lone parents
@@ -573,22 +621,10 @@ fre ysv	//severance payment
 foreach var in bcc bchunlp bma ysv {
 replace `var'=0 if temp_singles==1|temp_couples==1   
 } 
-/*(488 real changes made)
-(0 real changes made)
-(4,236 real changes made)
-(20 real changes made)
-*/
 
 // @@@ BENEFITS COUNTERFACTUAL ALLOCATION: ASSUMPTION #2(B2) @@@
 /*BENEFITS NOT SIMULATED, NOT COMPATIBLE WITH A WORKING CONDITION AND DO NOT DEPEND ON YEM\LHW:
 Set them equal to the amount in the observed choice.*/
-/* HU: 
-bed: education related income (oktatással kapcsolatos támogatás)
-bho: housing benefit
-botre: other regular benefits - N/A in the dataset 
-bfaot: other family benefits (includes maternity allowance, child care fee and nursing fee) - N/A in the dataset 
-*/
-
 /*PL: 
 fre bsaot //neither permanent nor temporary social assistance ==> granted once or occasionally for specific urgent needs
 fre bed	//scholarships
@@ -607,39 +643,7 @@ BENEFITS NOT SIMULATED, NOT COMPATIBLE WITH A WORKING CONDITION AND AN INDIVIDUA
 Exclude this individual from the sample used for labour supply estimates because it means that, in the observed choice, the individual
 has some charateristics incompatible with a working condition
 */
-/* Italy 
-drop if bunct01>0 & (temp_singles==1|temp_couples==1)  //Unemployment benefit (Cassa Integrazione Guadagni)
-drop if bunct02>0 & (temp_singles==1|temp_couples==1)  //Unemployment benefit (Indennita' di Disoccupazione - Mobilita')
-drop if bunst>0 & (temp_singles==1|temp_couples==1)  //Unemployment benefit s.t. training
-drop if yunsv>0 & (temp_singles==1|temp_couples==1)  //Severance pay (Liquidazioni da lavoro - TFR)
-duplicates report temp_idorigperson2  //count how many unique individuals there are
-di r(unique_value)
-*/
-/*UK
-drop if bedes>0 & (temp_singles==1|temp_couples==1) //Student payments
-drop if bedsl>0 & (temp_singles==1|temp_couples==1) //Student Loan
-drop if bdioa>0 & (temp_singles==1|temp_couples==1) //Attendance allowance
-drop if bdisc>0 & (temp_singles==1|temp_couples==1) //Disability living allowance
-drop if bdimb>0 & (temp_singles==1|temp_couples==1) //Disability living (mobility) allowance
-drop if bdiscwa>0 & (temp_singles==1|temp_couples==1) //PIP living allowance
-drop if bdimbwa>0 & (temp_singles==1|temp_couples==1) // PIP mobility
-
-drop if bdict0117>0 & (temp_singles==1|temp_couples==1) //Incapacity Benefit 2017
-drop if bdict0118>0 & (temp_singles==1|temp_couples==1) //Incapacity Benefit 2018
-drop if bdict0217>0  & (temp_singles==1|temp_couples==1) //Contributory ESA 2017
-drop if bdict0218>0  & (temp_singles==1|temp_couples==1) //Contributory ESA 2018
-
-drop if bdiwi>0 & (temp_singles==1|temp_couples==1) //Industrial injuries pension
-drop if bcrdi>0 & (temp_singles==1|temp_couples==1) //Invalid care allowance
-drop if bdisv>0 & (temp_singles==1|temp_couples==1) //Severe disablement allowance
-drop if bhlwk>0 & (temp_singles==1|temp_couples==1)  //Statutory sick pay
-drop if buntr>0 & (temp_singles==1|temp_couples==1) //Training allowance
-*/
-
-/*HU: only pdi - disability pension -  could be classified as such  
-drop if pdi>0 & (temp_singles==1|temp_couples==1) */
-
-/*PL: all pensions are compatible with working condition but their earnings are (strictly) limited and may affect their pension. Not sure how to account for that because they are not simulated.  
+/*PL: all pensions are compatible with working condition but earnings are (strictly) limited and may affect their pension. Not sure how to account for that because they are not simulated.  
 ==> opted for removing people on disability pensions completely 
 fre pdi00 //Disability pension (agricultural and non-agricultural)
 fre pdinw //Social pension
@@ -649,7 +653,7 @@ fre poaot //pension : old age : other
 fre psu00 //Survivors pension (agricultural and non-agricultural)
 fre pyr	//Pre-retirement allowance and benefit
 */
-drop if pdi00>0 | pdinw>0 & (temp_singles==1|temp_couples==1) //(5,896 observations deleted)
+drop if (pdi00>0 | pdinw>0) & (temp_singles==1|temp_couples==1) 
  
 //////////////////////////////////////////////////////////////
 //Now after benefit correction, check data structure again  //
@@ -675,24 +679,7 @@ assert lhw!=. & yem!=. & yse!=. if temp_singles==1|temp_couples==1 //make sure l
 drop mean_choicehh
 
 /*
-//@@@ tax compliance assumption #1@@@
-//assume full tax compliance, set yseev and ysenr to 0 and hence set TCA off in EUROMOD
-//NOTE: an additional step to finish this assumption is to set TCA off which means adding -extSwitch "TCA=off" in the command to run EUROMOD later
-//      Without this additional step, EUROMOD will still keep the defualt setting, i.e. TCA is on. 
-//replace yseev=0 
-//replace ysenr=0
-
-//@@@ tax compliance assumption #2@@@
-//assume no full tax compliance, fill in yseev, ysenr
-//replace yseev=0.5*yse  //50% SE income reported to tax authority under no full tax compliance
-//replace ysenr=0.5*yse  //50% SE income not reported to tax authority under no full tax compliance
-gen ratio_yseev=yseev/(yseev+ysenr)   //this is how the ratio of total se income reported to tax authority (assume this to be the same in every alternative for the same individual)
-gen ratio_ysenr=ysenr/(yseev+ysenr)   //this is how the ratio of total se income not reported to tax authority (assume this to be the same in every alternative for the same individual)
-replace yseev=ratio_yseev*yse if yseev!=0|ysenr!=0
-replace ysenr=ratio_ysenr*yse if yseev!=0|ysenr!=0
-assert yseev!=.
-assert ysenr!=.
-*/
+//@@@ tax compliance assumption - N/A as no TCA add-on */
 
 *------------------------------------------------------------
 * Store information not for EUROMOD for later use
@@ -746,11 +733,24 @@ save individuals_wage1-dropped_sample.dta, replace
 use individuals-dropped_sample,clear
 
 ***************************************************
-*// @@@ WAGE IMPUTATION METHOD #wage2@@@
+* // @@@ WAGE IMPUTATION METHOD #wage2@@@
 * make predicted wage=yivwg only for non-workers 
 *(before this yivwg=predicted wage for everyone)
-****************************************************	
-replace yivwg=temp_obs_wage if temp_em==1|temp_se==1 //for workers used for the Heckman estimation, wages=actual wages
+****************************************************
+/*	
+sum yivwg
+count if missing(yivwg)
+
+sum temp_obs_wage
+sum temp_obs_wage if temp_em==1|temp_se==1
+count if temp_obs_wage==0 & temp_em==1|temp_se==1
+count if missing(temp_obs_wage) & temp_em==1|temp_se==1
+
+replace yivwg=temp_obs_wage if !missing(temp_obs_wage) & temp_obs_wage>0 /*& (temp_em==1|temp_se==1)*/ //for workers used for the Heckman estimation, wages=actual wages
+
+count if missing(yivwg)
+count if yivwg <=0 
+
 /*
 //for workers' all states, assume all income are employed income or self-employed income depending which is their major income source in their actual state
 
@@ -782,6 +782,48 @@ replace yempj=yivwg*lhw*4.3 if temp_nonworker==1	&temp_choice==0
 replace yemtj=yivwg*lhw*4.3 if temp_nonworker==1	&temp_choice==0  
 *end of correction 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+*/
+
+* 1. Replace predicted wages with observed wages for workers
+
+replace yivwg = temp_obs_wage if temp_obs_wage < . & ///
+    (temp_em == 1 | temp_se == 1)
+
+
+* 2. Calculate actual earnings for workers
+
+* Employed workers
+replace yempj = yivwg * lhw * 4.3 if temp_em == 1 & yempj > 0
+replace yemtj = yivwg * lhw * 4.3 if temp_em == 1 & yemtj > 0
+replace yseag = 0 if temp_em == 1
+replace ysebs = 0 if temp_em == 1
+
+* Self-employed workers
+replace yseag = yivwg * lhw * 4.3 if temp_se == 1 & yseag > 0
+replace ysebs = yivwg * lhw * 4.3 if temp_se == 1 & ysebs > 0
+replace yempj = 0 if temp_se == 1
+replace yemtj = 0 if temp_se == 1
+
+
+* 3. Calculate earnings for non-workers' counterfactual states
+
+* Non-workers choosing non-work (choice 0)
+replace yempj = 0 if temp_nonworker == 1 & temp_choice == 0
+replace yemtj = 0 if temp_nonworker == 1 & temp_choice == 0
+replace yseag = 0 if temp_nonworker == 1 & temp_choice == 0
+replace ysebs = 0 if temp_nonworker == 1 & temp_choice == 0
+
+* Non-workers choosing the first work alternative (30 hours)
+* Apply the part-time wage adjustment where relevant
+replace yempj = yivwg * exp(`b_pt_female') * lhw * 4.3 if temp_nonworker == 1 & temp_choice != 0 & dgn == 0 & inrange(lhw, 1, 25) & yivwg > 0
+replace yempj = yivwg * exp(`b_pt_male') * lhw * 4.3   if temp_nonworker == 1 & temp_choice != 0 & dgn == 1 & inrange(lhw, 1, 25) & yivwg > 0
+
+* Other working alternatives: use baseline predicted wage
+replace yempj = yivwg * lhw * 4.3 if temp_nonworker == 1 & temp_choice != 0 & lhw > 25
+
+replace yemtj = 0 if temp_nonworker == 1
+replace yseag = 0 if temp_nonworker == 1
+replace ysebs = 0 if temp_nonworker == 1
 
 
 drop temp*                                                 //This is because as per EUROMOD conventions, some variables should not appear in the input database.
