@@ -29,11 +29,13 @@ public enum Labour implements IntegerValuedEnum {
     CATEGORY_PL_3(23, 41, 80, 41, 80, 50, 50),    // [41-80]
 
 
-    //IT
-    CATEGORY_IT_1(31, 1, 29,   1, 35),   // [1-29] vs [1-35]
-    CATEGORY_IT_2(32, 30, 35,  36, 39),  // [30-35] vs [36-39]
-    CATEGORY_IT_3(33, 36, 39,  40, 49),  // [36-39] vs [40-49]
-    CATEGORY_IT_4(34, 40, 55, 50, 65), // [40+] vs [50+]
+    //IT; the first band starts at 6 hours (02_create_variables_IT.do codes 0-5 hours as not employed), as PL's
+    //Representative hours are the band midpoints, rounded down: a placeholder, as the hours the IT labour-supply estimation assigned to its bands are not known
+    //int categoryId, int femaleMin, int femaleMax, int maleMin, int maleMax, int femaleRep, int maleRep
+    CATEGORY_IT_1(31, 6, 29,   6, 35, 17, 20),   // [6-29] vs [6-35]
+    CATEGORY_IT_2(32, 30, 35,  36, 39, 32, 37),  // [30-35] vs [36-39]
+    CATEGORY_IT_3(33, 36, 39,  40, 49, 37, 44),  // [36-39] vs [40-49]
+    CATEGORY_IT_4(34, 40, 60, 50, 60, 50, 55), // [40-60] vs [50-60]; 60 is IT's MAX_LABOUR_HOURS_IN_WEEK, where EU-SILC top-codes IT's hours
     //EL
     CATEGORY_EL_1(41, 1, 39,   1, 39),   // [1-39]
     CATEGORY_EL_2(42, 40, 40,  40, 40),  // [40]
@@ -212,7 +214,7 @@ public enum Labour implements IntegerValuedEnum {
         int min = (gender == Gender.Female) ? femaleMin : maleMin;
         int max = (gender == Gender.Female) ? femaleMax : maleMax;
 
-        // ES, PL: draw realised hours from the EU-SILC within-band distribution
+        // ES, PL, IT: draw realised hours from the EU-SILC within-band distribution
         SilcHoursDistribution observed = Parameters.getSilcHoursDistribution();
         if (observed != null) {
             int hours = observed.draw(person.getSilcLhwSheet(), min, max, person.getLabourSupplyHoursDraw());
