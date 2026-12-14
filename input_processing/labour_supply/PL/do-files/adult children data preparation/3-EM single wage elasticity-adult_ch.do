@@ -1,13 +1,12 @@
 **************************************************************************
-* 			Poland EM data (PL_2019_b3.txt data)
+* 			Project: Simpaths_EU   
 *run EM to get the ils_dispy for sample of adult children resulting from a 10% increase in gross wage 
 ************************************************************************
-
-global n_choices = 4          // 4 choices: no work, plus 4 hours brackets. 						   
-global n_workchoices = $n_choices - 1     // 3 choices with positive supply of hours, 1 choice with 0 hours. 
 	
 //update 1/2/2021: when Extract the sample of "singles" and define variables, save separately as sim_singles_indep_110_IT_individuals_output_wage`i'-dropped_sample 
 //& sim_singles_dep_110_IT_individuals_output_wage`i'-dropped_sample
+
+global file_log="${log}/EM_singles_elast-dropped sample"
 
 cd "$local_data"
 

@@ -1,17 +1,16 @@
 **************************************************************************
-* 			Project: ESPON 
+* 			Project: Simpaths_EU   
 *           EU SILC (PL_2019_b3)
 *           Master file using std model plus single adult chidren (split) hhs for Poland 
 *           
 *           Author: Zhechun He, Daria Popova 
 *           Credit: Matteo Richiardi, Francesco Figari   
 *           Latest revision: Daria Popova   
-*           Date revised: 20 March 2026
+*           Date revised: 20 Oct 2026
 ************************************************************************
 //note: "_indep" means singles are without partner, "_dep" means singles are not real singles, but live with non-flexible partner
 //note: wage1:predicted wage for everyone. wage2:predicted wage for non-workers only. In the ls estimation, only wage1 is used.
 ************************************************************************
-
 
 clear all
 set more off
@@ -52,6 +51,8 @@ global em_output "${em_models}\Output\"  //EUROMOD output folder
 global file_input = "PL_2019_b3"
 global file_output="pl_2018_std" //here output file is 2018 because 2018 system will be used with the 2019 data (2018 earnings)
 global policy_year ="PL_2018"
+global income_year "2018"
+global exchange_rate "4.3732" //from EUROMOD year 2018 
 
 global impmethod "1" //predicted wages for everyone 
 *global impmethod "2" //predicted wages for non-working, observed wages for working  
@@ -67,26 +68,69 @@ global max_lhw 126  //ensure lhw is not above weekly maximum of 168 minus 6*7 ho
 
 global age_max_dep_child 17     
 
+global adult_child_age_cap 45   
+
+
 /*-----------------------------------------------------------------------------------------------
 * HOURS DISCRETISATION – POLAND 2018
 -----------------------------------------------------------------------------------------------*/
+*-----------------------------------------------------------------------------------------------
+* 4 choices: non-work + 3 work brackets
+* Representative hours are shown below.
+*-----------------------------------------------------------------------------------------------
+
 global n_choices      4                                    // 1 non-work + 3 work brackets
 global n_workchoices  = $n_choices - 1                     // work choices only
+global n_draws        = 10  // modify when computing elasticity100 
 
+*-----------------------------------------------------------------------------------------------
+* Minimum hours defining each bracket
+*-----------------------------------------------------------------------------------------------
 
 * Female
-global min_hours_1_0  = 1         // [1,39]
-global min_hours_2_0  = 40        // [40]
-global min_hours_3_0  = 41        // [41,+∞)
+global min_hours_1_0  = 6         // [6,39] part-time
+global min_hours_2_0  = 40        // [6,39]  full-time
+global min_hours_3_0  = 41        // [41,+∞) overtime
 
 * Male
-global min_hours_1_1  = 1         // [1,39]
-global min_hours_2_1  = 40        // [40]
-global min_hours_3_1  = 41        // [41,+∞)
+global min_hours_1_1  = 6         // [6,39] part-time
+global min_hours_2_1  = 40        // [40] full-time
+global min_hours_3_1  = 41        // [41,+∞)  overtime
+
+
+*-----------------------------------------------------------------------------------------------
+* Representative hours
+*-----------------------------------------------------------------------------------------------
+
+* Women
+global hours_0_0 = 0
+global hours_1_0 = 30         // [6,39] 
+global hours_2_0 = 40         // [40] 
+global hours_3_0 = 50         // [41,+∞)
+
+
+* Men
+global hours_0_1 = 0
+global hours_1_1 = 30         // [6,39] 
+global hours_2_1 = 40         // [40] 
+global hours_3_1 = 50         // [41,+∞)
+
+* globals for graphs 
+global graph_singles_women  "0 30 40 50"
+global graph_singles_men    "0 30 40 50"
+
+global graph_couples ""
+local i = 1
+
+foreach w of global graph_singles_women {
+    foreach m of global graph_singles_men {
+        global graph_couples `"${graph_couples} `i' "`w'/`m'""'
+        local ++i
+    }
+}
 
 *=======================================================================
-
-* Set Excel file 
+* Set Excel file for LS utility 
 
 * Info sheet
 
@@ -102,14 +146,21 @@ putexcel B7 = ("6- Single adult children, females")
 putexcel B8 = ("7- Single adult children, males")
 
 putexcel A10 = ("Notes:")
-putexcel B10 = ("Added filter for single adult children to ensure consistency with sample used in simulation")
-putexcel B11 = ("Subtracted 6 hours of sleep per day from lhw")
+putexcel B10 = ("Added an upper age bound for adult children")
+putexcel B11 = ("Hours below 6 are considered as zero")
+putexcel B12 = ("Checked consistency between labour income, working hours and employment status: ") 
+putexcel B13 = ("1/ corrected contradictory income and hours records")
+putexcel B14 = ("2/ retained zero-income workers for wage imputation")
+putexcel B15 = ("3/ dropped households with currently employed individuals reporting zero hours")
+putexcel B16 = ("Fixed part-time employment bug")
 
-putexcel A15 =("Last update: 20 March 2026 by Daria Popova")
+putexcel A18 =("Last update: 1 Dec 2026 by Daria Popova")
 
 *****************************************************************************************************************************
 * Set Excel file for wages 
+
 * Info sheet - first stage 
+
 putexcel set "$results_wi/reg_employment_selection", sheet("Info") replace
 putexcel A1 = "Description:"
 putexcel B1 = "This file contains regression estimates from the first stage of the Heckman selection model used to estimates wages."
@@ -155,11 +206,10 @@ putexcel B11 = "Estimated on EUROMOD input data PL_2019_b3"
 putexcel B12 = "Two-step Heckman command is used which does not permit weights"
 
 
-
 *=======================================================================
 *           std singles and couples
 *=======================================================================
-
+/*
 //-input and output data in EM
 do "$do_files_std\1-input and output data-std model.do"  //for std singles and couples, get wage estimates, impute wages in two ways, run EM
 
@@ -186,8 +236,7 @@ do "$do_files_adult_ch\2-singles sample-dropped sample.do"  //get sample for sin
 
 //-run EM in preparation for computing elasticity
 do "$do_files_adult_ch\3-EM single wage elasticity-adult_ch.do" //run EM to get the ils_dispy for sample of singles resulting from a 10% increase in gross wage 
-
-
+*/
 /*
 *=======================================================================
 *           LS models -clogit - baseline specification 
@@ -210,7 +259,7 @@ do  "$do_files_specifications\4d-singles_indep_elast-adult_ch.do" //estimate ls 
 *           LS models -clogit - baseline specification 
 *=======================================================================
 *These globals have to be updated for the version of the LS model 
-global results_ls "${path}/results\LS_v2" //folder to store LS results - baseline model with number of months in employment  
+global results_ls "${path}/results\LS_v2" //folder to store LS results 
 
 global sheet "LS_v2"
 
@@ -227,7 +276,7 @@ do  "$do_files_specifications\4d-singles_indep_elast-adult_ch - v2.do"
 *           LS models -clogit - baseline specification 
 *=======================================================================
 *These globals have to be updated for the version of the LS model 
-global results_ls "${path}/results\LS_v3" //folder to store LS results - baseline model with predicted wages for everyone and regional dummies
+global results_ls "${path}/results\LS_v3" //folder to store LS results 
 
 global sheet "LS_v3"
 
@@ -244,8 +293,7 @@ do  "$do_files_specifications\4d-singles_indep_elast-adult_ch - v3.do"
 *           LS models -clogit - baseline specification 
 *=======================================================================
 *These globals have to be updated for the version of the LS model 
-global results_ls "${path}/results\LS_v4" //folder to store LS results - baseline model with predicted wages for everyone and higher education dummy
-
+global results_ls "${path}/results\LS_v4" //folder to store LS results 
 global sheet "LS_v4"
 
 do  "$do_files_specifications\4a-singles_indep_elast-std model - v4.do" 
@@ -261,7 +309,7 @@ do  "$do_files_specifications\4d-singles_indep_elast-adult_ch - v4.do"
 *           LS models -clogit - baseline specification 
 *=======================================================================
 *These globals have to be updated for the version of the LS model 
-global results_ls "${path}/results\LS_v5" //folder to store LS results - baseline model with interactions of age with leisure 
+global results_ls "${path}/results\LS_v5" //folder to store LS results 
 
 global sheet "LS_v5"
 
@@ -278,7 +326,7 @@ do  "$do_files_specifications\4d-singles_indep_elast-adult_ch - v5.do"
 *           LS models -clogit - baseline specification 
 *=======================================================================
 *These globals have to be updated for the version of the LS model 
-global results_ls "${path}/results\LS_v6" //folder to store LS results - baseline model with interactions of age with income 
+global results_ls "${path}/results\LS_v6" //folder to store LS results 
 
 global sheet "LS_v6"
 
@@ -296,7 +344,7 @@ do  "$do_files_specifications\4d-singles_indep_elast-adult_ch - v6.do"
 *           LS models -clogit - baseline specification 
 *=======================================================================
 *These globals have to be updated for the version of the LS model 
-global results_ls "${path}/results\LS_v7" //folder to store LS results - baseline model with interactions of children with leisure 
+global results_ls "${path}/results\LS_v7" //folder to store LS results 
 
 global sheet "LS_v7"
 
@@ -314,7 +362,7 @@ do  "$do_files_specifications\4d-singles_indep_elast-adult_ch - v7.do"
 *           LS models -clogit - baseline specification 
 *=======================================================================
 *These globals have to be updated for the version of the LS model 
-global results_ls "${path}/results\LS_v8" //folder to store LS results - baseline model with interactions of children with income  
+global results_ls "${path}/results\LS_v8" //folder to store LS results  
 
 global sheet "LS_v8"
 
@@ -332,7 +380,7 @@ do  "$do_files_specifications\4d-singles_indep_elast-adult_ch - v8.do"
 *           LS models -clogit - baseline specification 
 *=======================================================================
 *These globals have to be updated for the version of the LS model 
-global results_ls "${path}/results\LS_v9" //folder to store LS results - baseline model with interactions of age and children with leisure 
+global results_ls "${path}/results\LS_v9" //folder to store LS results 
 
 global sheet "LS_v9"
 
@@ -349,7 +397,7 @@ do  "$do_files_specifications\4d-singles_indep_elast-adult_ch - v9.do"
 *           LS models -clogit - baseline specification 
 *=======================================================================
 *These globals have to be updated for the version of the LS model 
-global results_ls "${path}/results\LS_v10" //folder to store LS results - baseline model with interactions of age and children with leisure + education dummies
+global results_ls "${path}/results\LS_v10" //folder to store LS results 
 
 global sheet "LS_v10"
 
@@ -366,7 +414,7 @@ do  "$do_files_specifications\4d-singles_indep_elast-adult_ch - v10.do"
 *           LS models -clogit - baseline specification 
 *=======================================================================
 *These globals have to be updated for the version of the LS model 
-global results_ls "${path}/results\LS_v11" //folder to store LS results - baseline model with interactions of age and children with leisure + liwwh
+global results_ls "${path}/results\LS_v11" //folder to store LS results 
 
 global sheet "LS_v11"
 
@@ -383,7 +431,7 @@ do  "$do_files_specifications\4d-singles_indep_elast-adult_ch - v11.do"
 *           LS models -clogit - baseline specification 
 *=======================================================================
 *These globals have to be updated for the version of the LS model 
-global results_ls "${path}/results\LS_v12" //folder to store LS results - baseline model with interactions of age, children and education dummies with leisure 
+global results_ls "${path}/results\LS_v12" //folder to store LS results 
 
 global sheet "LS_v12"
 
@@ -401,7 +449,7 @@ do  "$do_files_specifications\4d-singles_indep_elast-adult_ch - v12.do"
 *           LS models -clogit - baseline specification 
 *=======================================================================
 *These globals have to be updated for the version of the LS model 
-global results_ls "${path}/results\LS_v13" //folder to store LS results - baseline model with house ownership dummies 
+global results_ls "${path}/results\LS_v13" //folder to store LS results 
 
 global sheet "LS_v13"
 
@@ -418,7 +466,7 @@ do  "$do_files_specifications\4d-singles_indep_elast-adult_ch - v13.do"
 *           LS models -clogit - baseline specification 
 *=======================================================================
 *These globals have to be updated for the version of the LS model 
-global results_ls "${path}/results\LS_v14" //folder to store LS results - baseline model with self-rated health dummies  
+global results_ls "${path}/results\LS_v14" //folder to store LS results 
 
 global sheet "LS_v14"
 
@@ -435,7 +483,7 @@ do  "$do_files_specifications\4d-singles_indep_elast-adult_ch - v14.do"
 *           LS models -clogit - baseline specification without fixed cost 
 *=======================================================================
 *These globals have to be updated for the version of the LS model 
-global results_ls "${path}/results\LS_v15" //folder to store LS results - baseline model without fixed costs 
+global results_ls "${path}/results\LS_v15" //folder to store LS results 
 global sheet "LS_v15"
 
 do  "$do_files_specifications\4a-singles_indep_elast-std model - v15.do" 
@@ -451,7 +499,7 @@ do  "$do_files_specifications\4d-singles_indep_elast-adult_ch - v15.do"
 *           LS models -clogit - baseline specification without fixed cost 
 *=======================================================================
 *These globals have to be updated for the version of the LS model 
-global results_ls "${path}/results\LS_v16" //folder to store LS results - baseline model without fixed costs + liwwh
+global results_ls "${path}/results\LS_v16" //folder to store LS results 
 global sheet "LS_v16"
 
 do  "$do_files_specifications\4a-singles_indep_elast-std model - v16.do" 
@@ -467,7 +515,7 @@ do  "$do_files_specifications\4d-singles_indep_elast-adult_ch - v16.do"
 *           LS models -clogit - baseline specification without fixed cost 
 *=======================================================================
 *These globals have to be updated for the version of the LS model 
-global results_ls "${path}/results\LS_v17" //folder to store LS results - baseline model without fixed costs + 40 hours dummy 
+global results_ls "${path}/results\LS_v17" //folder to store LS results 
 global sheet "LS_v17"
 
 do  "$do_files_specifications\4a-singles_indep_elast-std model - v17.do" 
@@ -483,7 +531,7 @@ do  "$do_files_specifications\4d-singles_indep_elast-adult_ch - v17.do"
 *           LS models -clogit - baseline specification without fixed cost 
 *=======================================================================
 *These globals have to be updated for the version of the LS model 
-global results_ls "${path}/results\LS_v18" //folder to store LS results - baseline model without fixed costs + 40plus hours dummy 
+global results_ls "${path}/results\LS_v18" //folder to store LS results 
 global sheet "LS_v18"
 
 do  "$do_files_specifications\4a-singles_indep_elast-std model - v18.do" 
@@ -499,7 +547,7 @@ do  "$do_files_specifications\4d-singles_indep_elast-adult_ch - v18.do"
 *           LS models -clogit - baseline specification without fixed cost 
 *=======================================================================
 *These globals have to be updated for the version of the LS model 
-global results_ls "${path}/results\LS_v19" //folder to store LS results - baseline model without fixed costs + 40plus hours dummy + liwwh 
+global results_ls "${path}/results\LS_v19" //folder to store LS results 
 global sheet "LS_v19"
 
 do  "$do_files_specifications\4a-singles_indep_elast-std model - v19.do" 
@@ -515,7 +563,7 @@ do  "$do_files_specifications\4d-singles_indep_elast-adult_ch - v19.do"
 *           LS models -clogit - baseline specification without fixed cost 
 *=======================================================================
 *These globals have to be updated for the version of the LS model 
-global results_ls "${path}/results\LS_v20" //folder to store LS results - baseline model without fixed costs + 40plus hours dummy + liwwh & liwwh squared
+global results_ls "${path}/results\LS_v20" //folder to store LS results 
 global sheet "LS_v20"
 
 do  "$do_files_specifications\4a-singles_indep_elast-std model - v20.do" 
@@ -531,7 +579,7 @@ do  "$do_files_specifications\4d-singles_indep_elast-adult_ch - v20.do"
 *           LS models -clogit - baseline specification without fixed cost 
 *=======================================================================
 *These globals have to be updated for the version of the LS model 
-global results_ls "${path}/results\LS_v21" //folder to store LS results - baseline model without fixed costs + 40plus hours dummy + ln_liwwh 
+global results_ls "${path}/results\LS_v21" //folder to store LS results 
 global sheet "LS_v21"
 
 do  "$do_files_specifications\4a-singles_indep_elast-std model - v21.do" 
@@ -547,7 +595,7 @@ do  "$do_files_specifications\4d-singles_indep_elast-adult_ch - v21.do"
 *           LS models -clogit - baseline specification without fixed cost 
 *=======================================================================
 *These globals have to be updated for the version of the LS model 
-global results_ls "${path}/results\LS_v22" //folder to store LS results - baseline model without fixed costs + 40plus hours dummy + liwwh dummies  
+global results_ls "${path}/results\LS_v22" //folder to store LS results 
 global sheet "LS_v22"
 
 do  "$do_files_specifications\4a-singles_indep_elast-std model - v22.do" 
@@ -557,13 +605,46 @@ do  "$do_files_specifications\4b-singles_dep_elast-std model - v22.do"
 do  "$do_files_specifications\4c-couples elast-std model - v22.do" 
 
 do  "$do_files_specifications\4d-singles_indep_elast-adult_ch - v22.do" 
-*/
+
 
 *=======================================================================
-*           LS models -clogit - baseline specification without fixed cost - final version to be used in the model
+*           LS models -clogit - baseline specification without fixed cost 
 *=======================================================================
 *These globals have to be updated for the version of the LS model 
-global results_ls "${path}/results\LS_final" //folder to store LS results - v20: baseline model without fixed costs + 40plus hours dummy + liwwh & liwwh squared
+global results_ls "${path}/results\LS_v23" //folder to store LS results 
+global sheet "LS_v23"
+
+do  "$do_files_specifications\4a-singles_indep_elast-std model - v23.do" 
+
+do  "$do_files_specifications\4b-singles_dep_elast-std model - v23.do" 
+
+do  "$do_files_specifications\4c-couples elast-std model - v23.do" 
+
+do  "$do_files_specifications\4d-singles_indep_elast-adult_ch - v23.do" 
+
+
+*=======================================================================
+*           LS models -clogit - baseline specification without fixed cost 
+*=======================================================================
+*These globals have to be updated for the version of the LS model 
+global results_ls "${path}/results\LS_v24" //folder to store LS results 
+global sheet "LS_v24"
+
+do  "$do_files_specifications\4a-singles_indep_elast-std model - v24.do" 
+
+do  "$do_files_specifications\4b-singles_dep_elast-std model - v24.do" 
+
+do  "$do_files_specifications\4c-couples elast-std model - v24.do" 
+
+do  "$do_files_specifications\4d-singles_indep_elast-adult_ch - v24.do" 
+*/
+
+
+*=======================================================================
+*           LS models -clogit - baseline specification without fixed cost 
+*=======================================================================
+*These globals have to be updated for the version of the LS model 
+global results_ls "${path}/results\LS_final" //folder to store LS results 
 global sheet "LS_final"
 
 do  "$do_files_specifications\4a-singles_indep_elast-std model - final.do" 
@@ -573,6 +654,5 @@ do  "$do_files_specifications\4b-singles_dep_elast-std model - final.do"
 do  "$do_files_specifications\4c-couples elast-std model - final.do" 
 
 do  "$do_files_specifications\4d-singles_indep_elast-adult_ch - final.do" 
-
 
 

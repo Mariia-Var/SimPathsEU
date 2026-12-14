@@ -1,17 +1,12 @@
 **************************************************************************
-* 			EU SILC (PL_2019_b3)
+* 			Project: Simpaths_EU        
 *			Labour supply estimation for couples 
 ************************************************************************
 /*
 // @@@ SPECIFICATION @@@
-Consumption-leisure preferences using a quadratic utility function with fixed costs. 
-One model for couples with men and women's  fixed cost, using predicted wages for everyone 
+Consumption-leisure preferences using a quadratic utility function. 
+One model for couples, using predicted wages for everyone 
 */
-
-global file_log="${log}/couples_elast-std-simple"
-global n_choices = 4           // 4 choices: no work, plus 3 hours brackets. 						   
-global n_draws=100  //modify when computing elasticity100
-
 
 
 *Housekeeping

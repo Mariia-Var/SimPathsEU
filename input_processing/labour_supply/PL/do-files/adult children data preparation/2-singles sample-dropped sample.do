@@ -1,12 +1,9 @@
 ***************************************************************************************************
-* 		Poland EM data (PL_2019_b3.txt data)
+* 		Project: Simpaths_EU   
 *       Labour supply estimation-get sample for adult children and generate the vbls needed for ls 
 **************************************************************************************************
 
 global file_log="singles_sample-dropped sample"
-
-global n_choices = 4         // 4 choices: no work, plus 3 hours brackets. 						   
-global n_workchoices = $n_choices - 1     // 3 choices with positive supply of hours, 1 choice with 0 hours. 	
 
 cd "$local_data"
 
