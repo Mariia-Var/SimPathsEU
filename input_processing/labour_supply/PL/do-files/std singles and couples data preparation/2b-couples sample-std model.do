@@ -1,12 +1,9 @@
 **************************************************************************
-* 			Poland EM data (PL_2019_b3.txt data)
+* 			Project: Simpaths_EU   
 *			Labour supply estimation-get sample for couples and generate the vbls needed for ls (std couples)
 *************************************************************************
 
-
 global file_log="${log}/couples_sample-std model"
-global n_choices = 4          // 4 choices: no work, plus 3 hours brackets. 
-
 
 cd "$local_data"
 

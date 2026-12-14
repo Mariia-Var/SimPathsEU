@@ -1,16 +1,12 @@
-**************************************************************************
-* 			EU SILC (PL_2019_b3)
-*			Labour supply estimation for independent singles 
+************************************************************************
+* 			Project: Simpaths_EU        
+*			Labour supply estimation for dependent singles 
 ************************************************************************
 /*
 // @@@ SPECIFICATION @@@
-Consumption-leisure preferences using a quadratic utility function with fixed costs. 
-Separate models for men and women, using predicted wages for everyone 
+Consumption-leisure preferences using a quadratic utility function. 
+Combined model for men and women with interaction for gender, using predicted wages for everyone 
 */
-
-global file_log="${log}/singles_indep_elast-std-simple"
-global n_choices = 4           // 4 choices: no work, plus 3 hours brackets. 
-global n_draws=100 //modify when computing elasticity 100 
 
 cd "$local_data"
 

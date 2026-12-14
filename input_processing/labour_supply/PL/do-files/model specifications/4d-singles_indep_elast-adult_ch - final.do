@@ -1,16 +1,12 @@
 ********************************************************************************************
-* 			EU SILC (PL_2019_b3)
+* 			Project: Simpaths_EU  
 *			Labour supply estimation for single adult children   
 ********************************************************************************************
 /*
 // @@@ SPECIFICATION @@@
-Consumption-leisure preferences using a quadratic utility function with fixed costs. 
-Combined model for men and women, using predicted wages for everyone 
+Consumption-leisure preferences using a quadratic utility function. 
+Combined model for men and women with interaction for gender, using predicted wages for everyone 
 */
-
-global file_log="${log}/singles_elast_indep-adult_ch-simple"
-global n_choices = 4          // 4 choices: no work, plus 4 hours brackets. 
-global n_draws=100  //modify when computing elasticity
 
 cd "$local_data"
 

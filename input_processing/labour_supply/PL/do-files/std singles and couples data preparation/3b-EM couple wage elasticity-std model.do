@@ -1,5 +1,5 @@
 **************************************************************************
-* 			Poland EM data (PL_2019_b3.txt data)
+* 			Project: Simpaths_EU   
 *run EM to get the ils_dispy for sample of couples resulting from a 10% increase in gross wage 
 ************************************************************************
 
@@ -10,9 +10,6 @@ cd "$local_data"
 capture log close
 log using "$file_log", replace
 pwd
-
-global n_choices = 4           // 4 choices: no work, plus 3 hours brackets. 						   
-global n_workchoices = $n_choices - 1     // 3 choices with positive supply of hours, 1 choice with 0 hours. 	
 
 foreach i in 1 2{   //loop begin for wage imputation method 
 //local i=1  //only for wage1

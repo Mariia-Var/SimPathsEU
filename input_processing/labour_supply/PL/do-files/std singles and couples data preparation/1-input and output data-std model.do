@@ -1,5 +1,5 @@
 /**************************************************************************************************
-* PROJECT:         Poland EM Data (PL_2019_b3.txt)
+* PROJECT:         Project: Simpaths_EU   
 * DO-FILE:         Labour supply EUROMOD input and output data generation
 *
 * PURPOSE:
@@ -233,8 +233,7 @@ drop test
 
 assert temp_d_ch != .                              // ensures no missing in dummies
                                                    // !!! If dataset contains no children at all,
-                                                   //     this will still pass, but good to double check
-
+  
 
 *--------------------------------------------------------------------------------------------------------------------------
 * Economic status
@@ -258,6 +257,47 @@ gen byte temp_d_deh_M = (deh == 2 | deh == 3 | deh == 4)
 label variable temp_d_deh_M "1(middle education (up to post secondary school; deh = 2-4))"
 gen byte temp_d_deh_H = (deh == 5)
 label variable temp_d_deh_H "1(high education (tertiary school; deh = 5))"
+		
+//add interactions of education with age 
+gen temp_int_dehH_dag = temp_d_deh_H*dag 
+gen temp_int_dehM_dag = temp_d_deh_M*dag 
+gen temp_int_dehL_dag = temp_d_deh_L*dag 
+lab var temp_int_dehH_dag "high education*age"
+lab var temp_int_dehM_dag "medium education*age"
+lab var temp_int_dehL_dag "low education*age"
+	
+
+*--------------------------------------------------------------------------------------------------------------------------
+* Occupational class=A collapsed versin of ISCO = skill level 
+* 
+*--------------------------------------------------------------------------------------------------------------------------
+/*LABOUR MARKET : Occupation (ISCO 1-Digit)
+ 0 Armed forces
+ 1 Senior officials and managers
+ 2 Professionals
+ 3 Technicians and associate professionals
+ 4 Clerks
+ 5 Service and sales workers
+ 6 Skilled agricultural
+ 7 Craft and trades workers
+ 8 Plant and machine operators
+ 9 Elementary  occupations
+ -1 Not Applicable*/
+recode loc (1/2 = 4) (3=3) (4/8=2) (9=1) (0=0) (10=0) (-1=0), gen(loc2)
+lab var loc2 "Occupation (skill level) - 4 categories + never worked" 
+cap label define loc2  4 "level 4" 3 "level 3" 2 "level 2" 1 "level 1" 0 "never worked"
+label values loc2 loc2 
+fre loc2
+gen temp_loc2_0 =(loc2==0)	
+gen temp_loc2_1 =(loc2==1)
+gen temp_loc2_2 =(loc2==2)	
+gen temp_loc2_3 =(loc2==3)	
+gen temp_loc2_4 =(loc2==4)
+lab var temp_loc2_1 "skill level 1 (ISCO 9)"
+lab var temp_loc2_2 "skill level 2 (ISCO 4-8)"
+lab var temp_loc2_3 "skill level 3 (ISCO 3)"
+lab var temp_loc2_4 "skill level 4 (ISCO 1-2)"
+
 
 *--------------------------------------------------------------------------------------------------------------------------
 * Marital status
@@ -437,7 +477,12 @@ bys dhe_flag: fre dhe if dag<=16
 bys dhe_flag: fre dhe if dag>16 
 
 drop dgn2 dag2 dagsq2 drgn12 _Idgn2_1 pred_probs* max_prob imp_dhe
-		
+	
+
+*health status dummies
+tab dhe, gen (temp_dhe_)
+	
+	
 /***************************** ADULT CHILD FLAG *******************************/
 /*
 Decision 24/10/25: Agreed that to be an adult child the following conditions 
@@ -487,6 +532,9 @@ replace temp_adultchildflag = 0 if father_dag - dag <= 15 & mother_dag == .
 replace temp_adultchildflag = 0 if father_dag == . & mother_dag - dag <= 15
 replace temp_adultchildflag = 0 if father_dag - dag <= 15 & mother_dag - dag <= 15
 
+* Age cap of 45
+replace temp_adultchildflag = 0 if dag > ${adult_child_age_cap} 
+
 //fre temp_adultchildflag
 
 *--------------------------------------------------------------------------------------------------------------------------
@@ -495,7 +543,7 @@ replace temp_adultchildflag = 0 if father_dag - dag <= 15 & mother_dag - dag <= 
 *--------------------------------------------------------------------------------------------------------------------------
 /* liwwh： LABOUR MARKET : In work : Work history (length of time in months) Number of months spent in employment*/
 replace liwwh =liwwh /12 
-label variable liwwh "work history (length of time in years)"
+label variable liwwh "work history (in years)"
 
 
 *------------------------------------------------------------
@@ -511,52 +559,9 @@ histogram lhw, percent bin(20)
 histogram lhw if dgn==1, percent bin(20)
 histogram lhw if dgn==0, percent bin(20)
 
-
-*lhw discretisation
-
-* chosen hrs bracket
-*female hrs bracket
-gen byte temp_bracket_0 = 0
-replace temp_bracket_0 = 1 if lhw >= $min_hours_1_0 &dgn==0
-replace temp_bracket_0 = 2 if lhw >= $min_hours_2_0 &dgn==0
-replace temp_bracket_0 = 3 if lhw >= $min_hours_3_0 &dgn==0
-//replace temp_bracket_0 = 4 if lhw >= $min_hours_4_0 &dgn==0
-
-*male hrs bracket
-gen byte temp_bracket_1 = 0
-replace temp_bracket_1 = 1 if lhw >= $min_hours_1_1 &dgn==1
-replace temp_bracket_1 = 2 if lhw >= $min_hours_2_1 &dgn==1
-replace temp_bracket_1 = 3 if lhw >= $min_hours_3_1 &dgn==1
-//replace temp_bracket_1 = 4 if lhw >= $min_hours_4_1 &dgn==1
-
-*female discretised hrs 
-gen temp_lhw_dobs_0=0
-replace temp_lhw_dobs_0=20 if temp_bracket_0 == 1
-replace temp_lhw_dobs_0=40 if temp_bracket_0 == 2
-replace temp_lhw_dobs_0=50 if temp_bracket_0 == 3
-//replace temp_lhw_dobs_0=50 if temp_bracket_0 == 4
-
-//male discretised hrs 
-gen temp_lhw_dobs_1=0
-replace temp_lhw_dobs_1=20 if temp_bracket_1 == 1
-replace temp_lhw_dobs_1=40 if temp_bracket_1 == 2
-replace temp_lhw_dobs_1=50 if temp_bracket_1 == 3
-//replace temp_lhw_dobs_1=50 if temp_bracket_1 == 4
-
-fre temp_lhw_dobs_0 if dgn==0
-fre temp_lhw_dobs_1 if dgn==1
-
-*part-time hours 
-gen pt = (lhw> 0 & lhw<.) * (lhw<40)
-lab var pt "part-time employed (<40 hours per week)"
-
-*full-time or more hours  
-gen ft = (lhw>0 & lhw<.) * (lhw>=40)
-lab var ft "full-time employed (>=40 hours per week)"
-
  
 *------------------------------------------------------------
-* ln(hourly wage)
+* Hourly Wage 
 *------------------------------------------------------------
 //v6: define discritized hours of work as median hours in the choice category 
 //update in v7: define discritized hours of work as a particular no. (close to mid-point)
@@ -646,43 +651,212 @@ replace temp_yse = temp_yse * 12 / ysemy if temp_yse > 0
 * Combine adjusted income
 gen temp_y = temp_yem + temp_yse
 
-sum temp_y if temp_y < 0
+assert temp_y>=0 
 
+
+************************************************
+* Adressing contradictions/missing information *
+************************************************
+/*added on 20 Oct 2026*/
+
+* Investigate number of cases with issues (individual level)
+
+count if lhw == . 	// no missing obs from the beginning 
+count if temp_y == . 	// no missing values 
+
+gen to_drop = 0
+
+* 1/ Negative monthly labour income 
+*  ==> to drop 
+count if temp_y < 0	//0 obs 
+replace to_drop = 1 if temp_y < 0	 
+ 
+* 2/ No income but positive hours worked 
+* ==> keep these observations because we use imputed wages in the analysis 
+count if temp_y<=0 & lhw >5  & !missing(lhw) // 1,013 obs  
+
+* 3/ No hours but positive income, not reported as employed 
+* ==> set income to zero  
+count if ((lhw < 6 | missing(lhw)) & temp_y > 0 & (les!=1 & les!=2 & les!=3)) //2 obs 
+replace temp_y = 0  if ((lhw < 6 | missing(lhw)) & temp_y > 0 & (les!=1 & les!=2 & les!=3)) 
+
+* No hours but positive income,  reported as employed 
+count if ((lhw < 6 | missing(lhw)) & temp_y > 0 & (les==1 | les==2 | les==3)) //25 obs 
+//replace to_drop = 1 if ((lhw < 6 | missing(lhw)) & temp_y > 0 & (les==1 |les==2 | les==3)) 
+
+* Flag real observations requiring hours imputation
+gen byte temp_imp_lhw = ((lhw <=0  | missing(lhw)) & temp_y > 0 & (les==1 | les==2 | les==3))
+label var temp_imp_lhw ///
+	"Hours imputed: positive labour income, employed but zero hours"
+count if temp_imp_lhw == 1 //0 cases unless we treat hours<6 as 0 hours so no imputation is needed 
+ 
+* Drop full households of the individuals with contradictory/missing information 
+bysort idhh (to_drop): replace to_drop = 1 if to_drop[_N] == 1 // 0 obs 
+drop if to_drop == 1 
+drop to_drop 
+
+* Check consistency with the reported labour market status 
+/*added on 20 Oct 2026*/
+fre lhw if temp_y>0 //all positive 
+fre lhw if temp_y==0 //some obs with positive hours but we agreed to keep them because we use imputed wages for everyone
+fre temp_y if lhw==0 //no such cases 
+
+fre les if lhw>0 
+
+/*
+les -- economic status
+					
+		Freq.	Percent	Valid	Cum.
+
+1 1 - Farmer		2082	9.52	9.52	9.52
+2 2 - Employer or self	employed	2135	9.76	9.76	19.27
+3 3 - Employee		15936	72.84	72.84	92.11
+4 4 - Pensioner		781	3.57	3.57	95.68
+5 5 - Unemployed		410	1.87	1.87	97.55
+6 6 - Student		116	0.53	0.53	98.08
+7 7 - Inactive		127	0.58	0.58	98.67
+8 8 - Sick or disabled		207	0.95	0.95	99.61
+9 9 - Other		85	0.39	0.39	100.00
+Total		21879	100.00	100.00	          
+				
+
+*/
+
+fre les if lhw==0 
+/*
+les -- economic status
+
+les --	economic status
+						
+			Freq.	Percent	Valid	Cum.
+						
+Vali0 0 - Pre-school		3228	11.25	11.25	11.25
+	1 1 - Farmer		658	2.29	2.29	13.54
+	2 2 - Employer or self	employed	2645	9.22	9.22	22.75
+	3 3 - Employee		5	0.02	0.02	22.77
+	4 4 - Pensioner		10005	34.86	34.86	57.63
+	5 5 - Unemployed		1117	3.89	3.89	61.52
+	6 6 - Student		6982	24.33	24.33	85.85
+	7 7 - Inactive		1384	4.82	4.82	90.67
+	8 8 - Sick or disabled		1443	5.03	5.03	95.70
+	9 9 - Other		1235	4.30	4.30	100.00
+	Total		28702	100.00	100.00	          
+*/
+
+* 4/ Make sure that only those with les==1, 2 or 3 have positive hours and earnings
+count if (lhw>0 | temp_y > 0) & (les !=1 & les !=2 & les !=3) //1,726 ==> set hours and earnings to zero for those not reported as employed
+replace lhw = 0 if (les !=1 & les != 2 & les != 3)
+replace temp_y = 0 if (les !=1 & les != 2 & les != 3)
+
+* 5/ drop those with les==1, 2 or 3 but zero working hours  
+// Flag individuals with employment status but zero hours
+gen byte to_drop = (les==1 | les==2 | les==3) & lhw==0  & temp_y==0
+count if to_drop==1 //3,308 obs 
+
+// Flag entire households
+bysort idhh: egen byte hh_drop = max(to_drop)
+// Count observations and households to be dropped
+count if hh_drop==1 // 7,779 obs 
+egen byte tag_hh = tag(idhh) if hh_drop==1
+count if tag_hh==1 //2,598 obs 
+// Drop entire households
+drop if hh_drop==1 
+drop to_drop hh_drop tag_hh
+
+// Check that only employed/self-employed have positive income and hours 
+assert (les==1 | les==2 | les==3 ) if lhw>0 
+assert (les==1 | les==2 | les==3 ) if temp_y>0 
+
+assert lhw>0 & temp_y>=0 if (les==1 | les==2 | les==3 )  //all employed have positive hours and zero or positive income 
+
+
+*-----------------------------------------------------------------------------------------------
+* part-time hours (as defined in panel SILC) 
+*----------------------------------------------------------------------------------------------- 
+
+gen temp_pt = (lhw> 0 & lhw<.) * (lhw<=25)
+lab var temp_pt "part-time employed (<=25 hours per week)"
+
+*full-time or more hours  
+gen temp_ft = (lhw>0 & lhw<.) * (lhw>25)
+lab var temp_ft "full-time employed (>25 hours per week)"
+ 
+
+*-----------------------------------------------------------------------------------------------
+* lhw discretisation 
+*-----------------------------------------------------------------------------------------------
+
+* chosen hrs bracket
+
+*female hrs bracket
+gen byte temp_bracket_0 = 0
+replace temp_bracket_0 = 1 if lhw >= $min_hours_1_0 &dgn==0
+replace temp_bracket_0 = 2 if lhw >= $min_hours_2_0 &dgn==0
+replace temp_bracket_0 = 3 if lhw >= $min_hours_3_0 &dgn==0
+//replace temp_bracket_0 = 4 if lhw >= $min_hours_4_0 &dgn==0
+
+*male hrs bracket
+gen byte temp_bracket_1 = 0
+replace temp_bracket_1 = 1 if lhw >= $min_hours_1_1 &dgn==1
+replace temp_bracket_1 = 2 if lhw >= $min_hours_2_1 &dgn==1
+replace temp_bracket_1 = 3 if lhw >= $min_hours_3_1 &dgn==1
+//replace temp_bracket_1 = 4 if lhw >= $min_hours_4_1 &dgn==1
+
+
+* Female discretised hours
+gen temp_lhw_dobs_0 = 0
+replace temp_lhw_dobs_0 = $hours_1_0 if temp_bracket_0 == 1
+replace temp_lhw_dobs_0 = $hours_2_0 if temp_bracket_0 == 2
+replace temp_lhw_dobs_0 = $hours_3_0 if temp_bracket_0 == 3
+
+* Male discretised hours
+gen temp_lhw_dobs_1 = 0
+replace temp_lhw_dobs_1 = $hours_1_1 if temp_bracket_1 == 1
+replace temp_lhw_dobs_1 = $hours_2_1 if temp_bracket_1 == 2
+replace temp_lhw_dobs_1 = $hours_3_1 if temp_bracket_1 == 3
+
+fre temp_lhw_dobs_0 if dgn==0
+fre temp_lhw_dobs_1 if dgn==1
+
+
+*-----------------------------------------------------------------------------------------------
 * Calculate observed hourly wage 
+*----------------------------------------------------------------------------------------------- 
+
 gen temp_obs_wage=temp_y/(lhw*4.3)   
 
 drop temp_yem temp_yse
+
 *------------------------------------------------------------
 * remove outliers of wages (1% and 99% percentiles)
 *------------------------------------------------------------	
-count if temp_obs_wage==0 &lhw>0
-//drop if temp_y==0 & lhw>0  //drop obs who have lhw>0 but temp_y=0
-//If wage is zero but hours > 0, treat them as non-workers (lhw = 0). Then remove wage (set to missing).
-replace lhw=0 if temp_obs_wage==0 //DP: this allows to keep these obs in the sample  
-replace temp_obs_wage=. if lhw==0 //(1,015 real changes made, 1,015 to missing)
+count if temp_obs_wage==0 &lhw>0 //678 obs , we keep them as we'll be using imputed wage for everyone 
 
 duplicates report idperson  //count how many unique individuals there are
-// still 50581 obs
-su temp_obs_wage if lhw>0
-su temp_obs_wage if lhw==0 
 
-***Trim wages instead of chopping????
-/*
+/*Trim wages 
+su temp_obs_wage if lhw>0, detail 
 gen keepwage=(inrange(temp_obs_wage, r(p1), r(p99)))   //dummy of temp_obs_wage within 1st-99th percentiles
 keep if keepwage==1 |lhw==0   //keep workers with wage within 1st-99th percentiles and non-workers
 drop keepwage
-*/
+
+* Winsorise observed wages at the 1st and 99th percentiles
 centile temp_obs_wage if lhw>0,  centile(1 2 3 4 5 95 96 97 98 99)  
 return list
 replace temp_obs_wage = `r(c_1)' if temp_obs_wage <= `r(c_1)' & lhw>0
 replace temp_obs_wage = `r(c_10)' if temp_obs_wage >= `r(c_10)' & temp_obs_wage != . & lhw>0
-
-duplicates report idperson  //count how many unique individuals 
-//still  50581  obs 
+ 
 su temp_obs_wage if lhw>0 
-/* Variable	Obs	Mean	Std. Dev.	Min	Max
-					
-temp_obs_w~e	20,864	22.55925	15.3138	.7588967	94.7368
+/*winsorised 375 observations at each tail, rather than dropping them.*/
+*/
+
+su temp_obs_wage if lhw>0 
+/* . su temp_obs_wage if lhw>0 
+
+    Variable |        Obs        Mean    Std. Dev.       Min        Max
+-------------+---------------------------------------------------------
+temp_obs_w~e |     17,811      24.454    32.40814          0   2085.828
+
 */
 /*the mean looks about right. In 2019, the average gross monthly wage in Poland was approximately 4,918.17 PLN. Given that full-time employees typically work around 160 hours per month, 
 this translates to an average gross hourly wage of about 30.74 PLN. The minimum gross monthly wage in 2019 was 2,250 PLN, equating to a minimum gross hourly rate of 14.70 PLN */
@@ -691,9 +865,11 @@ this translates to an average gross hourly wage of about 30.74 PLN. The minimum 
 replace temp_y = temp_obs_wage * lhw * 4.3
 sum temp_y if temp_y>0
 /*
+
 Variable	Obs	Mean	Std. Dev.	Min	Max
 					
-temp_y	20,864	3930.793	2720.384	16.99983	30552.62
+temp_y	17,133	4418.018	4872.834	9.165776	211980.9
+
 */
 
 //female ln(wage)
@@ -703,13 +879,65 @@ replace temp_lnwage=log(temp_y/(temp_lhw_dobs_1*4.3))	if temp_y>0	&dgn==1	//loga
 label variable temp_lnwage "log(hourly wage)"
 sum temp_obs_wage
 sum temp_lnwage
+/*
+sum temp_obs_wage
+
+Variable	Obs	Mean	Std. Dev.	Min	Max
+					
+temp_obs_w~e	17,811	24.454	32.40814	0	2085.828
+
+. sum temp_lnwage
+
+Variable	Obs	Mean	Std. Dev.	Min	Max
+					
+temp_lnwage	17,113	3.005661	.6512507	-2.644336	7.014313
+*/
 
 //CHECK
 assert lhw>0 if temp_y<.
 su lhw if lhw<=0 &temp_y>0 //no obs 
 //drop if lhw<=0 &temp_y>0 //to eliminate the above outliers
 duplicates report idperson  //count how many unique individuals there are
-//50581 obs 
+//42802 obs 
+
+
+*------------------------------------------------------------*
+* Statutory minimum wage floor
+* 2019 SILC cross-sectional data refer to income year 2018
+*------------------------------------------------------------*
+
+capture drop smi_monthly
+gen smi_monthly = .
+replace smi_monthly = 2100.00 / $exchange_rate  
+label variable smi_monthly "PL statutory minimum monthly wage, Euros per month"
+
+* Polish minimum wage is paid monthly, 12 times per year.
+* Assuming a 40-hour working week:
+*
+* annual minimum wage = monthly SMI * 12
+* annual working hours = 52 * 40
+capture drop mw_hour
+gen mw_hour = smi_monthly * 12 / (52 * 40)
+
+label variable mw_hour  "Statutory minimum hourly wage (EUR)"
+	
+*Checks
+sum smi_monthly 
+sum mw_hour
+/*
+sum smi_monthly 
+
+Variable	Obs	Mean	Std. Dev.	Min	Max
+					
+smi_monthly	42,802	480.1976	5.68e-14	480.1976	480.1976
+
+. sum mw_hour
+
+Variable	Obs	Mean	Std. Dev.	Min	Max
+					
+mw_hour	42,802	2.770371	0	2.770371	2.770371
+
+*/
 
 *------------------------------------------------------------
 * participation (binary: work and not work)
@@ -718,6 +946,7 @@ duplicates report idperson  //count how many unique individuals there are
 gen temp_work=1 if temp_y<. //worker, either employed or self-employed
 replace temp_work=0 if temp_y==.   //non-worder
 fre temp_work 
+
 *------------------------------------------------------------
 * age squared
 *------------------------------------------------------------
@@ -732,6 +961,33 @@ gen sizecount=1
 bysort idhh:egen temp_hhsize=total(sizecount)
 label variable temp_hhsize "household size"
 drop sizecount
+
+
+*------------------------------------------------------------
+* real wage growth (lagged - taken from EU-SILC times-series)
+*------------------------------------------------------------
+
+cap gen temp_y2020=0
+cap gen temp_y2021=0
+
+display "$income_year"
+gen temp_real_wage_growth_lag = .
+replace temp_real_wage_growth_lag = 90.781803 if $income_year == 2010
+replace temp_real_wage_growth_lag = 91.311969 if $income_year == 2011
+replace temp_real_wage_growth_lag = 92.057669 if $income_year == 2012
+replace temp_real_wage_growth_lag = 91.504772 if $income_year == 2013
+replace temp_real_wage_growth_lag = 93.431401  if $income_year == 2014
+replace temp_real_wage_growth_lag = 96.122868 if $income_year == 2015
+replace temp_real_wage_growth_lag = 100 if $income_year == 2016
+replace temp_real_wage_growth_lag = 104.48133 if $income_year == 2017
+replace temp_real_wage_growth_lag = 109.0211 if $income_year == 2018
+replace temp_real_wage_growth_lag = 115.03317 if $income_year == 2019
+replace temp_real_wage_growth_lag = 120.13473 if $income_year == 2020
+replace temp_real_wage_growth_lag = 122.93863 if $income_year == 2021
+replace temp_real_wage_growth_lag = 126.15889 if $income_year == 2022
+replace temp_real_wage_growth_lag = 124.43175 if $income_year == 2023
+sum temp_real_wage_growth_lag
+
 
 
 *=======================================================================
@@ -824,7 +1080,7 @@ tab lhw if temp_not_flexible==1
 assert temp_singles+temp_couples+temp_not_flexible==1  //check the 3 categories are exclusive
 su temp_singles_indep temp_singles_dep temp_couples temp_not_flexible
 duplicates report idperson  //count how many unique individuals there are
-// 50581  obs 
+
 
 //check hours of work 
 fre temp_lhw_dobs_0 if dgn==0 & temp_couples ==1 //24.3% with zero hours 
@@ -850,68 +1106,10 @@ use beforeheckman,clear
 
 duplicates report idperson  //count how many unique individuals there are
 
-* dgn: female 0, male 1
-*Assumption: people don't distinguish being employed and self-employed when making both participation choices and hours of work choices
-	label variable temp_d_ch "1(children aged 0-17)"
-	label variable temp_d_ch2 "1(children aged 0-2)"
-	label variable temp_d_ch6 "1(children aged 3-6)"
-	label variable temp_d_ch12 "1(children aged 7-12)"
-	label variable temp_d_ch17 "1(children aged 13-17)"
-
-	
-	label variable temp_n_ch "number of children aged 0-17"
-	label variable temp_n_ch2 "number of children aged 0-2"
-	label variable temp_n_ch6 "number of children aged 3-6"
-	label variable temp_n_ch12 "number of children aged 7-12"
-	label variable temp_n_ch17 "number of children aged 13-17"
-		
-//add interactions of education with age 
-gen temp_int_dehH_dag = temp_d_deh_H*dag 
-gen temp_int_dehM_dag = temp_d_deh_M*dag 
-gen temp_int_dehL_dag = temp_d_deh_L*dag 
-lab var temp_int_dehH_dag "high education*age"
-lab var temp_int_dehM_dag "medium education*age"
-lab var temp_int_dehL_dag "low education*age"
-	
-//Add occupational class dummies =A collapsed versin of ISCO = skill level 
-/*LABOUR MARKET : Occupation (ISCO 1-Digit)
- 0 Armed forces
- 1 Senior officials and managers
- 2 Professionals
- 3 Technicians and associate professionals
- 4 Clerks
- 5 Service and sales workers
- 6 Skilled agricultural
- 7 Craft and trades workers
- 8 Plant and machine operators
- 9 Elementary  occupations
- -1 Not Applicable*/
-recode loc (1/2 = 4) (3=3) (4/8=2) (9=1) (0=0) (10=0) (-1=0), gen(loc2)
-lab var loc2 "Occupation (skill level) - 4 categories + never worked" 
-cap label define loc2  4 "level 4" 3 "level 3" 2 "level 2" 1 "level 1" 0 "never worked"
-label values loc2 loc2 
-fre loc2
-gen temp_loc2_0 =(loc2==0)	
-gen temp_loc2_1 =(loc2==1)
-gen temp_loc2_2 =(loc2==2)	
-gen temp_loc2_3 =(loc2==3)	
-gen temp_loc2_4 =(loc2==4)
-replace temp_lnwage=. if loc2==0	
-lab var temp_loc2_1 "skill level 1 (ISCO 9)"
-lab var temp_loc2_2 "skill level 2 (ISCO 4-8)"
-lab var temp_loc2_3 "skill level 3 (ISCO 3)"
-lab var temp_loc2_4 "skill level 4 (ISCO 1-2)"
-
-bysort deh: sum temp_obs_wage
-bysort loc2: sum temp_obs_wage
-
-*health status dummies
-tab dhe, gen (temp_dhe_)
-
-
 //////////////////////////////////////////// 
 /*Run wage regression for the whole sample*/
 ////////////////////////////////////////////
+replace temp_lnwage=. if loc2==0  
 
 foreach gender in 0 1{ //beginning of gender loop 
 //local gender=0 //for debugging
@@ -1089,17 +1287,17 @@ putexcel set "$results_wi/all/wage_eV", sheet("male wage e(V)") modify
 global n_selectionvars: word count $heckmanselection   //count the number of vars in list $heckmanselection
 local n_selectionvars=5+$n_wagevars+1+$n_selectionvars
 putexcel B`n_selectionvars'= ("_cons")
-estimates save heckman_`gender',replace  //to save .ster files
+estimates save "$results_wi/all/heckman_`gender'",replace  //to save .ster files
 eststo heckman_`gender'
 estadd scalar R2=temp_R2_lnwage_`gender'
 //esttab heckman_`gender' using s_heckman_`gender'.csv, replace  label cells(b(fmt(20)) t(par fmt(2))) plain   //for simulation (plain, including all digits)
-esttab heckman_`gender' using heckman_`gender'.csv, replace label cells(b(star fmt(3)) t(par fmt(2))) stats(R2 N) //for writing csv (including at least three non-zero digits)
+esttab heckman_`gender' using "$results_wi/all/heckman_`gender'.csv", replace label cells(b(star fmt(3)) t(par fmt(2))) stats(R2 N) //for writing csv (including at least three non-zero digits)
 if (`gender' == 0){
-esttab heckman_`gender' using heckman_women.tex, replace label cells(b(star fmt(3)) t(par fmt(2))) stats(R2 N) ///
+esttab heckman_`gender' using "$results_wi/all/heckman_women.tex", replace label cells(b(star fmt(3)) t(par fmt(2))) stats(R2 N) ///
 title(Determinants of hourly wages, women aged 16-75. Source: Our elaboration on EUROMOD 2019 input data for Poland (EU-SILC)\label{tab:wage-F}) //for writing tex(including at least three non-zero digits)
 }
 else{
-esttab heckman_`gender' using heckman_men.tex, replace label cells(b(star fmt(3)) t(par fmt(2))) stats(R2 N) ///
+esttab heckman_`gender' using "$results_wi/all/heckman_men.tex", replace label cells(b(star fmt(3)) t(par fmt(2))) stats(R2 N) ///
 title(Determinants of hourly wages, men aged 16-75. Source: Our elaboration on EUROMOD 2019 input data for Poland (EU-SILC)\label{tab:wage-M}) //for writing tex(including at least three non-zero digits)
 }
 
@@ -1169,25 +1367,25 @@ this translates to an average gross hourly wage of about 30.74 PLN. The minimum 
 if (`gender' == 0) {
     twoway ///
     (histogram temp_obs_wage if dgn==`gender' & temp_heckman_`gender'==1 & temp_obs_wage != . & temp_obs_wage<100, ///
-        percent color(green) start(0) width(1)) ///
+        color(red) start(0) width(1)) ///
     (histogram yivwg if dgn==`gender' & temp_heckman_`gender'==1 & temp_obs_wage != .& yivwg<100, ///
-        percent fcolor(none) lcolor(black) start(0) width(1)) ///
+        fcolor(none) lcolor(black) start(0) width(1)) ///
     , legend(order(1 "observed" 2 "predicted")) ///
+	  title("Gross hourly wage (Level)") ///
       subtitle("Women") ///
-      ytitle("percent") ///
-      xtitle("hourly wage, PLN") ///
+      xtitle("PLN") ///
       xscale(range(0 100))
 }
 else {
     twoway ///
     (histogram temp_obs_wage if dgn==`gender' & temp_heckman_`gender'==1 & temp_obs_wage != .& temp_obs_wage<100, ///
-        percent color(green) start(0) width(1)) ///
+        color(red) start(0) width(1)) ///
     (histogram yivwg if dgn==`gender' & temp_heckman_`gender'==1 & temp_obs_wage != .& yivwg<100, ///
-        percent fcolor(none) lcolor(black) start(0) width(1)) ///
+        fcolor(none) lcolor(black) start(0) width(1)) ///
     , legend(order(1 "observed" 2 "predicted")) ///
-      subtitle("Men") ///
-      ytitle("percent") ///
-      xtitle("hourly wage, PLN") ///
+      title("Gross hourly wage (Level)") ///
+	  subtitle("Men") ///
+      xtitle("PLN") ///
       xscale(range(0 100))
 }
 graph export "$results_wi/all/obs_wage_`gender'.png", as(png) replace
@@ -1201,7 +1399,7 @@ save afterheckman,replace
 ////////////////////////////////////////////////////////////////////// 
 /*Decision: run wage regression separately for low and high earners */
 //////////////////////////////////////////////////////////////////////
-/*DP: In 2019, the average gross monthly wage in Poland was approximately 4,918.17 PLN. Given that full-time employees typically work around 160 hours per month, 
+/*In 2019, the average gross monthly wage in Poland was approximately 4,918.17 PLN. Given that full-time employees typically work around 160 hours per month, 
 this translates to an average gross hourly wage of about 30.74 PLN. The minimum gross monthly wage in 2019 was 2,250 PLN, equating to a minimum gross hourly rate of 14.70 PLN 
 */
 
@@ -1787,7 +1985,7 @@ twoway (hist temp_obs_wage if `filter', width(0.5) ///
 	legend(lab(1 "EU-SILC") lab(2 "Prediction")) ///
 	note("Notes: Sample condition `filter'", size(vsmall))	
 
-graph export "${results_wi}/W1_hist.png", replace 
+//graph export "${results_wi}/W1_hist.png", replace 
 
 graph drop _all 
 
@@ -2094,7 +2292,7 @@ twoway (hist temp_obs_wage if `filter', width(0.5) ///
 	legend(lab(1 "EU-SILC") lab(2 "Prediction")) ///
 	note("Notes: Sample condition `filter'", size(vsmall))	
 
-graph export "${results_wi}/M1_hist.png", replace 
+//graph export "${results_wi}/M1_hist.png", replace 
 
 graph drop _all 
 
@@ -2402,7 +2600,7 @@ twoway (hist temp_obs_wage if `filter', width(0.5) ///
 	legend(lab(1 "EU-SILC") lab(2 "Prediction")) ///
 	note("Notes: Sample condition `filter'", size(vsmall))	
 
-graph export "${results_wi}/W2_hist.png", replace 
+//graph export "${results_wi}/W2_hist.png", replace 
 
 graph drop _all 
 
@@ -2709,7 +2907,7 @@ twoway (hist temp_obs_wage if `filter', width(0.5) ///
 	legend(lab(1 "EU-SILC") lab(2 "Prediction")) ///
 	note("Notes: Sample condition `filter'", size(vsmall))	
 
-graph export "${results_wi}/M2_hist.png", replace 
+//graph export "${results_wi}/M2_hist.png", replace 
 
 graph drop _all 
 
@@ -3029,26 +3227,26 @@ foreach gender in 0 1 { //beginning of gender loop
 *graph for both groups
 if (`gender' == 0){
 	
-	twoway (histogram temp_obs_wage if dgn==`gender' & (temp_heckman_`gender'_group1 == 1 | temp_heckman_`gender'_group2==1) & temp_obs_wage != .,  ///
-	       percent color(green) start(0) width(1)) ///
-		   (histogram         yivwg if dgn==`gender' & (temp_heckman_`gender'_group1 == 1 | temp_heckman_`gender'_group2==1) & temp_obs_wage != ., ///
-		   percent fcolor(none) lcolor(black) start(0) width(1)), ///
-		   legend(order(1 "observed" 2 "predicted" )) ///
+	twoway (histogram temp_obs_wage if dgn==`gender' & (temp_heckman_`gender'_group1 == 1 | temp_heckman_`gender'_group2==1) & temp_obs_wage != . & temp_obs_wage<100,  ///
+	       color(red) start(0) width(1)) ///
+		   (histogram         yivwg if dgn==`gender' & (temp_heckman_`gender'_group1 == 1 | temp_heckman_`gender'_group2==1) & temp_obs_wage != . & yivwg<100, ///
+		   fcolor(none) lcolor(black) start(0) width(1)), ///
+		   legend(order(1 "observed" 2 "predicted (combined low/normal wages" )) ///
+		   title("Gross Hourly Wage (Level)") ///
 		   subtitle("Women") ///
-		   ytitle("percent") ///
-           xtitle("hourly wage, PLN") ///
+		   xtitle("PLN") ///
            xscale(range(0 100))
 }
 else{
 	
-	twoway (histogram temp_obs_wage if dgn==`gender' & (temp_heckman_`gender'_group1 == 1 | temp_heckman_`gender'_group2==1) & temp_obs_wage != ., ///
-	       percent color(green)  start(0) width(1)) ///
-		   (histogram         yivwg if dgn==`gender' & (temp_heckman_`gender'_group1 == 1 | temp_heckman_`gender'_group2==1) & temp_obs_wage != ., ///
-		   percent fcolor(none) lcolor(black) start(0) width(1)), ///
-		   legend(order(1 "observed" 2 "predicted" )) ///
+	twoway (histogram temp_obs_wage if dgn==`gender' & (temp_heckman_`gender'_group1 == 1 | temp_heckman_`gender'_group2==1) & temp_obs_wage != . & temp_obs_wage<100, ///
+	       color(red)  start(0) width(1)) ///
+		   (histogram         yivwg if dgn==`gender' & (temp_heckman_`gender'_group1 == 1 | temp_heckman_`gender'_group2==1) & temp_obs_wage != . & yivwg<100, ///
+		   fcolor(none) lcolor(black) start(0) width(1)), ///
+		   legend(order(1 "observed" 2 "predicted (combined low/normal wages" )) ///
+		   title("Gross Hourly Wage (Level)") ///
 		   subtitle("Men") ///
-		   ytitle("percent") ///
-           xtitle("hourly wage, PLN") ///
+		   xtitle("PLN") ///
            xscale(range(0 100))
 }
 
@@ -3059,26 +3257,26 @@ graph export "$results_wi/obs_wage_`gender'.png", as(png) replace
 *graph for group 1
 if (`gender' == 0){
 	
-	twoway (histogram temp_obs_wage if dgn==`gender' & (temp_heckman_`gender'_group1 == 1) & temp_obs_wage != .,  ///
-	       percent color(green)  start(0) width(1)) ///
-		   (histogram        yivwg1 if dgn==`gender' & (temp_heckman_`gender'_group1 == 1) & temp_obs_wage != ., ///
-		   percent fcolor(none) lcolor(black) start(0) width(1)), ///
+	twoway (histogram temp_obs_wage if dgn==`gender' & (temp_heckman_`gender'_group1 == 1) & temp_obs_wage != . & temp_obs_wage<100,  ///
+	       color(green)  start(0) width(1)) ///
+		   (histogram        yivwg1 if dgn==`gender' & (temp_heckman_`gender'_group1 == 1) & temp_obs_wage != . & yivwg<100, ///
+		   fcolor(none) lcolor(black) start(0) width(1)), ///
 		   legend(order(1 "observed" 2 "predicted" )) ///
+		   title("Gross Hourly Wage (Level)") ///
 		   subtitle("Women") ///
-		   ytitle("percent") ///
-           xtitle("hourly wage, PLN") ///
+		   xtitle("PLN") ///
            xscale(range(0 100))
 }
 else{
 	
-	twoway (histogram temp_obs_wage if dgn==`gender' & (temp_heckman_`gender'_group1 == 1) & temp_obs_wage != ., ///
-	       percent color(green)  start(0) width(1)) ///
-		   (histogram        yivwg1 if dgn==`gender' & (temp_heckman_`gender'_group1 == 1) & temp_obs_wage != ., ///
-		   percent fcolor(none) lcolor(black) start(0) width(1)), ///
+	twoway (histogram temp_obs_wage if dgn==`gender' & (temp_heckman_`gender'_group1 == 1) & temp_obs_wage != . & temp_obs_wage<100, ///
+	       color(green)  start(0) width(1)) ///
+		   (histogram        yivwg1 if dgn==`gender' & (temp_heckman_`gender'_group1 == 1) & temp_obs_wage != . & yivwg<100, ///
+		   fcolor(none) lcolor(black) start(0) width(1)), ///
 		   legend(order(1 "observed" 2 "predicted" )) ///
+		   title("Gross Hourly Wage (Level)") ///
 		   subtitle("Men") ///
-		   ytitle("percent") ///
-           xtitle("hourly wage, PLN") ///
+		   xtitle("PLN") ///
            xscale(range(0 100))
 }
 
@@ -3087,26 +3285,26 @@ graph export "$results_wi/obs_wage_`gender'_group1.png", as(png) replace
 *graph for group 2
 if (`gender' == 0){
 	
-	twoway (histogram temp_obs_wage if dgn==`gender' & (temp_heckman_`gender'_group2==1) & temp_obs_wage != ., ///
-	       percent color(green)  start(0) width(1)) ///
-		   (histogram        yivwg2 if dgn==`gender' & (temp_heckman_`gender'_group2==1) & temp_obs_wage != ., ///
-		   percent fcolor(none) lcolor(black) start(0) width(1)), ///
+	twoway (histogram temp_obs_wage if dgn==`gender' & (temp_heckman_`gender'_group2==1) & temp_obs_wage != . & temp_obs_wage<100, ///
+	       color(green)  start(0) width(1)) ///
+		   (histogram        yivwg2 if dgn==`gender' & (temp_heckman_`gender'_group2==1) & temp_obs_wage != . & yivwg<100, ///
+		   fcolor(none) lcolor(black) start(0) width(1)), ///
 		   legend(order(1 "observed" 2 "predicted" )) ///
+		   title("Gross Hourly Wage (Level)") ///
 		   subtitle("Women") ///
-		   ytitle("percent") ///
-           xtitle("hourly wage, PLN") ///
+		   xtitle("PLN") ///
            xscale(range(0 100))
 }
 else{
 	
-	twoway (histogram temp_obs_wage if dgn==`gender' & (temp_heckman_`gender'_group2==1) & temp_obs_wage != ., ///
-	       percent color(green)  start(0) width(1)) ///
-		   (histogram        yivwg2 if dgn==`gender' & (temp_heckman_`gender'_group2==1) & temp_obs_wage != ., ///
-		   percent fcolor(none) lcolor(black) start(0) width(1)), ///
+	twoway (histogram temp_obs_wage if dgn==`gender' & (temp_heckman_`gender'_group2==1) & temp_obs_wage != . & temp_obs_wage<100, ///
+	       color(green)  start(0) width(1)) ///
+		   (histogram        yivwg2 if dgn==`gender' & (temp_heckman_`gender'_group2==1) & temp_obs_wage != . & yivwg<100, ///
+		   fcolor(none) lcolor(black) start(0) width(1)), ///
 		   legend(order(1 "observed" 2 "predicted" )) ///
+		   title("Gross Hourly Wage (Level)") ///
 		   subtitle("Men") ///
-		   ytitle("percent") ///
-           xtitle("hourly wage, PLN") ///
+		   xtitle("PLN") ///
            xscale(range(0 100))
 }
 
@@ -3120,6 +3318,914 @@ sum yivwg if yivwg>0, d
 
 save afterheckman,replace
 
+
+*====================================================================*
+* PANEL EU-SILC WAGE IMPUTATION IN EUROMOD
+*====================================================================*
+/*
+The original EUROMOD wage estimation and imputation is completed above.
+
+The following block uses the coefficients estimated from the Panel
+EU-SILC Heckman models to predict log hourly wages in EUROMOD.
+
+Female: temp_silc_lnw_0
+Male:   temp_silc_lnw_1
+
+Wage imputation
+EU-SILC Heckman estimation: The Mills ratio corrects the wage coefficients for the fact that wages are only observed for people who work.
+After estimation: The wage coefficients are already adjusted for this selection.
+Wage imputation in EUROMOD: We want to estimate a person's potential wage if they worked, including people who are currently inactive or unemployed.
+
+Therefore, we do not add the Mills ratio to the imputed wage. It would make the prediction conditional on being selected into employment, which is not the objective.
+*/
+*====================================================================*
+* FEMALES
+*====================================================================*
+
+preserve
+
+use "${path}/regression estimates/temp_heckman_female.dta", clear
+
+* Keep wage equation only
+keep if equation == "wage"
+
+* Put coefficients into locals
+quietly summarize coefficient if term == "dag"
+local b_dag = r(mean)
+
+quietly summarize coefficient if term == "dagsq"
+local b_dagsq = r(mean)
+
+quietly summarize coefficient if term == "2.deh_c4"
+local b_dehM = r(mean)
+
+quietly summarize coefficient if term == "3.deh_c4"
+local b_dehL = r(mean)
+
+quietly summarize coefficient if term == "2.deh_c4#c.dag"
+local b_dehM_dag = r(mean)
+
+quietly summarize coefficient if term == "3.deh_c4#c.dag"
+local b_dehL_dag = r(mean)
+
+quietly summarize coefficient if term == "1.Pt"
+local b_pt = r(mean)
+local b_pt_female = `b_pt'
+
+quietly summarize coefficient if term == "liwwh"
+local b_liwwh = r(mean)
+
+quietly summarize coefficient if term == "4.drgn1"
+local b_region2 = r(mean)
+
+quietly summarize coefficient if term == "5.drgn1"
+local b_region3 = r(mean)
+
+quietly summarize coefficient if term == "6.drgn1"
+local b_region4 = r(mean)
+
+quietly summarize coefficient if term == "10.drgn1"
+local b_region5 = r(mean)
+
+quietly summarize coefficient if term == "2.dhe"
+local b_dhe2 = r(mean)
+
+quietly summarize coefficient if term == "3.dhe"
+local b_dhe3 = r(mean)
+
+quietly summarize coefficient if term == "4.dhe"
+local b_dhe4 = r(mean)
+
+quietly summarize coefficient if term == "5.dhe"
+local b_dhe5 = r(mean)
+
+quietly summarize coefficient if term == "real_wage_growth_lag"
+local b_real_wage_growth_lag = r(mean)
+
+quietly summarize coefficient if term == "y2020"
+local b_y2020 = r(mean)
+
+quietly summarize coefficient if term == "y2021"
+local b_y2021 = r(mean)
+
+quietly summarize coefficient if term == "_cons"
+local b_cons = r(mean)
+
+foreach b in b_dag b_dagsq b_dehM b_dehL b_dehM_dag b_dehL_dag ///
+    b_pt b_liwwh b_region2 b_region3 b_region4 b_region5 ///
+    b_dhe2 b_dhe3 b_dhe4 b_dhe5 b_real_wage_growth_lag ///
+    b_y2020 b_y2021 b_cons {
+    assert !missing(``b'')
+}
+display "All coefficients are non-missing."
+
+restore
+
+
+* Construct Panel EU-SILC predicted log hourly wage
+// + `b_pt'        * temp_pt ///
+gen temp_silc_lnw_0 = ///
+      `b_cons' ///
+    + `b_dag'       * dag ///
+    + `b_dagsq'     * temp_age2 ///
+    + `b_dehM'    * temp_d_deh_M ///
+    + `b_dehL'    * temp_d_deh_L ///
+    + `b_dehM_dag'  * temp_int_dehM_dag ///
+    + `b_dehL_dag'  * temp_int_dehL_dag ///
+    + `b_liwwh'     * liwwh ///
+    + `b_region2'   * temp_drgn1_2 ///
+    + `b_region3'   * temp_drgn1_3 ///
+    + `b_region4'   * temp_drgn1_4 ///
+    + `b_region5'   * temp_drgn1_5 ///
+    + `b_dhe2'   * temp_dhe_2 ///
+    + `b_dhe3'   * temp_dhe_3 ///
+    + `b_dhe4'   * temp_dhe_4 ///
+    + `b_dhe5'   * temp_dhe_5 ///
+	+ `b_real_wage_growth_lag' * temp_real_wage_growth_lag ///
+	+ `b_y2020'     * temp_y2020 ///
+    + `b_y2021'     * temp_y2021 ///
+	if dgn == 0
+	
+label variable temp_silc_lnw_0 ///
+    "Panel EU-SILC predicted log hourly wage, females"
+
+	
+	
+*====================================================================*
+* MALES
+*====================================================================*
+
+preserve
+
+use "${path}/regression estimates/temp_heckman_male.dta", clear
+
+* Keep wage equation only
+keep if equation == "wage"
+
+* Put coefficients into locals
+quietly summarize coefficient if term == "dag"
+local b_dag = r(mean)
+
+quietly summarize coefficient if term == "dagsq"
+local b_dagsq = r(mean)
+
+quietly summarize coefficient if term == "2.deh_c4"
+local b_dehM = r(mean)
+
+quietly summarize coefficient if term == "3.deh_c4"
+local b_dehL = r(mean)
+
+quietly summarize coefficient if term == "2.deh_c4#c.dag"
+local b_dehM_dag = r(mean)
+
+quietly summarize coefficient if term == "3.deh_c4#c.dag"
+local b_dehL_dag = r(mean)
+
+quietly summarize coefficient if term == "1.Pt"
+local b_pt = r(mean)
+local b_pt_male = `b_pt'
+
+quietly summarize coefficient if term == "liwwh"
+local b_liwwh = r(mean)
+
+quietly summarize coefficient if term == "4.drgn1"
+local b_region2 = r(mean)
+
+quietly summarize coefficient if term == "5.drgn1"
+local b_region3 = r(mean)
+
+quietly summarize coefficient if term == "6.drgn1"
+local b_region4 = r(mean)
+
+quietly summarize coefficient if term == "10.drgn1"
+local b_region5 = r(mean)
+
+quietly summarize coefficient if term == "2.dhe"
+local b_dhe2 = r(mean)
+
+quietly summarize coefficient if term == "3.dhe"
+local b_dhe3 = r(mean)
+
+quietly summarize coefficient if term == "4.dhe"
+local b_dhe4 = r(mean)
+
+quietly summarize coefficient if term == "5.dhe"
+local b_dhe5 = r(mean)
+
+quietly summarize coefficient if term == "real_wage_growth_lag"
+local b_real_wage_growth_lag = r(mean)
+
+quietly summarize coefficient if term == "y2020"
+local b_y2020 = r(mean)
+
+quietly summarize coefficient if term == "y2021"
+local b_y2021 = r(mean)
+
+quietly summarize coefficient if term == "_cons"
+local b_cons = r(mean)
+
+foreach b in b_dag b_dagsq b_dehM b_dehL b_dehM_dag b_dehL_dag ///
+    b_pt b_liwwh b_region2 b_region3 b_region4 b_region5 ///
+    b_dhe2 b_dhe3 b_dhe4 b_dhe5 b_real_wage_growth_lag ///
+    b_y2020 b_y2021 b_cons {
+    assert !missing(``b'')
+}
+display "All coefficients are non-missing."
+
+
+restore
+
+
+* Construct Panel EU-SILC predicted log hourly wage
+//   + `b_pt'        * temp_pt ///
+gen temp_silc_lnw_1 = ///
+    `b_cons' ///
+    + `b_dag'       * dag ///
+    + `b_dagsq'     * temp_age2 ///
+    + `b_dehM'    * temp_d_deh_M ///
+    + `b_dehL'    * temp_d_deh_L ///
+    + `b_dehM_dag'  * temp_int_dehM_dag ///
+    + `b_dehL_dag'  * temp_int_dehL_dag ///
+    + `b_liwwh'     * liwwh ///
+    + `b_region2'   * temp_drgn1_2 ///
+    + `b_region3'   * temp_drgn1_3 ///
+    + `b_region4'   * temp_drgn1_4 ///
+    + `b_region5'   * temp_drgn1_5 ///
+    + `b_dhe2'   * temp_dhe_2 ///
+    + `b_dhe3'   * temp_dhe_3 ///
+    + `b_dhe4'   * temp_dhe_4 ///
+    + `b_dhe5'   * temp_dhe_5 ///
+	+ `b_real_wage_growth_lag' * temp_real_wage_growth_lag ///
+	+ `b_y2020'     * temp_y2020 ///
+    + `b_y2021'     * temp_y2021 ///
+	if dgn == 1
+	
+label variable temp_silc_lnw_1 ///
+    "Panel EU-SILC predicted log hourly wage, males"
+
+
+*====================================================================*
+* CHECK
+*====================================================================*
+
+sum temp_silc_lnw_0 temp_silc_lnw_1 
+
+
+*====================================================================*
+* WOMEN: STOCHASTIC WAGE PREDICTION
+*====================================================================*
+
+/*
+What we are doing:
+
+1. Obtain sigma from the female Panel EU-SILC wage equation.
+
+2. Start from the deterministic predicted log wage:
+       temp_silc_lnw_0
+
+3. Draw a random wage error:
+       u ~ N(0, sigma)
+
+4. Calculate the initial stochastic hourly wage:
+       wage = exp(predicted log wage + random error)
+
+5. Redraw the random error whenever the predicted wage is:
+       - below 0.5 * statutory minimum wage, or
+       - above the 2018  EU-SILC 99th percentile.
+
+6. Continue until all predictions fall within these bounds.
+
+This is a rejection/redraw rule, NOT a minimum-wage floor or wage cap.
+*/
+
+
+*------------------------------------------------------------*
+* 1. Obtain sigma from the female Panel EU-SILC wage model
+*------------------------------------------------------------*
+
+preserve
+
+use "${path}/regression estimates/temp_heckman_female.dta", clear
+
+summ coefficient if equation == "model" & term == "sigma", meanonly
+local sigma_female = r(mean)
+
+restore
+
+
+*------------------------------------------------------------*
+* 2. Set 2023 EU-SILC upper wage bound
+*------------------------------------------------------------*
+
+local max_wage = 17.15224 //in Euros, SILC year 2018 
+
+
+*------------------------------------------------------------*
+* 3. Draw initial random wage error
+*------------------------------------------------------------*
+
+capture drop temp_silc_u_0
+
+gen double temp_silc_u_0 = ///
+    rnormal(0, `sigma_female') ///
+    if dgn == 0 & temp_silc_lnw_0 != .
+
+label variable temp_silc_u_0 ///
+    "Random wage error from EU-SILC model, women"
+
+
+*------------------------------------------------------------*
+* 4. Calculate initial stochastic hourly wage
+*------------------------------------------------------------*
+
+capture drop temp_silc_wage_0
+
+gen double temp_silc_wage_0 = ///
+    exp(temp_silc_lnw_0 + temp_silc_u_0) ///
+    if dgn == 0 & temp_silc_lnw_0 != .
+
+label variable temp_silc_wage_0 "Stochastic hourly wage, women"
+
+
+*------------------------------------------------------------*
+* 5. Check initial draws
+*------------------------------------------------------------*
+
+* Total number of predicted wages
+count if dgn == 0 ///
+    & temp_silc_lnw_0 != .
+
+local n_total = r(N)
+
+
+* Number below 0.5 * minimum wage
+count if dgn == 0 ///
+    & temp_silc_lnw_0 != . ///
+    & temp_silc_wage_0 < 0.5 * mw_hour
+
+local n_below = r(N)
+
+
+* Number above 2018 EU-SILC P99
+count if dgn == 0 ///
+    & temp_silc_lnw_0 != . ///
+    & temp_silc_wage_0 > `max_wage'
+
+local n_above = r(N)
+
+
+* Total number outside the bounds
+local n_outside = `n_below' + `n_above'
+
+
+display "--------------------------------------------------"
+display "Women: total predicted wages = `n_total'"
+display "Women: initial draws below 0.5*MW = `n_below'"
+display "Women: initial draws above EU-SILC P99 = `n_above'"
+display "Women: initial draws outside bounds = `n_outside'"
+display "Women: percentage below 0.5*MW = " 100 * `n_below' / `n_total'
+display "Women: percentage above EU-SILC P99 = " 100 * `n_above' / `n_total'
+display "Women: lower bound = 0.5*MW"
+display "Women: upper bound = `max_wage' euros/hour"
+display "--------------------------------------------------"
+
+putexcel set "$results_wi/wage_imputation_checks.xlsx", ///
+    sheet("Imputation_from_EU-SILC_Women", replace) modify
+
+putexcel A1 = ("Measure") B1 = ("Value")
+putexcel A2 = ("Total predicted wages") B2 = (`n_total')
+putexcel A3 = ("Initial draws below 0.5*MW") B3 = (`n_below')
+putexcel A4 = ("Initial draws above EU-SILC P99") B4 = (`n_above')
+putexcel A5 = ("Initial draws outside bounds") B5 = (`n_outside')
+putexcel A6 = ("Percentage below 0.5*MW") B6 = (100 * `n_below' / `n_total')
+putexcel A7 = ("Percentage above EU-SILC P99") B7 = (100 * `n_above' / `n_total')
+putexcel A8 = ("Lower bound") B8 = ("0.5*MW")
+putexcel A9 = ("Upper bound (euros/hour)") B9 = (`max_wage')
+
+*------------------------------------------------------------*
+* 6. Redraw until wage falls within both bounds
+*------------------------------------------------------------*
+
+local n_redraws = 0
+
+while 1 {
+
+    * Identify observations requiring a redraw
+    capture drop _redraw
+
+    gen byte _redraw = ///
+        dgn == 0 ///
+        & temp_silc_lnw_0 != . ///
+        & (temp_silc_wage_0 < 0.5 * mw_hour ///
+        | temp_silc_wage_0 > `max_wage')
+
+    quietly count if _redraw
+    local n = r(N)
+
+    * Stop when no observations require a redraw
+    if `n' == 0 {
+        continue, break
+    }
+
+    * Add number of observations being redrawn
+    local n_redraws = `n_redraws' + `n'
+
+    * Draw a new random wage error
+    replace temp_silc_u_0 = ///
+        rnormal(0, `sigma_female') ///
+        if _redraw
+
+    * Recalculate the wage using the new random error
+    replace temp_silc_wage_0 = ///
+        exp(temp_silc_lnw_0 + temp_silc_u_0) ///
+        if _redraw
+
+    drop _redraw
+}
+
+
+*------------------------------------------------------------*
+* 7. Final checks
+*------------------------------------------------------------*
+
+* Final number below 0.5 * minimum wage
+count if dgn == 0 ///
+    & temp_silc_lnw_0 != . ///
+    & temp_silc_wage_0 < 0.5 * mw_hour
+
+local n_final_below = r(N)
+
+
+* Final number above EU-SILC P99
+count if dgn == 0 ///
+    & temp_silc_lnw_0 != . ///
+    & temp_silc_wage_0 > `max_wage'
+
+local n_final_above = r(N)
+
+
+display "--------------------------------------------------"
+display "Women: final draws below 0.5*MW = `n_final_below'"
+display "Women: final draws above EU-SILC P99 = `n_final_above'"
+display "Women: total number of redraws = `n_redraws'"
+display "Women: upper bound = `max_wage' euros/hour"
+display "--------------------------------------------------"
+
+*====================================================================*
+* MEN: STOCHASTIC WAGE PREDICTION
+*====================================================================*
+
+/*
+What we are doing:
+
+1. Obtain sigma from the male Panel EU-SILC wage equation.
+
+2. Start from the deterministic predicted log wage:
+       temp_silc_lnw_1
+
+3. Draw a random wage error:
+       u ~ N(0, sigma)
+
+4. Calculate the initial stochastic hourly wage:
+       wage = exp(predicted log wage + random error)
+
+5. Redraw the random error whenever the predicted wage is:
+       - below 0.5 * statutory minimum wage, or
+       - above the 2018 EU-SILC 99th percentile.
+
+6. Continue until all predictions fall within these bounds.
+
+This is a rejection/redraw rule, NOT a minimum-wage floor or wage cap.
+*/
+
+
+*------------------------------------------------------------*
+* 1. Obtain sigma from the male Panel EU-SILC wage model
+*------------------------------------------------------------*
+
+preserve
+
+use "${path}/regression estimates/temp_heckman_male.dta", clear
+
+summ coefficient if equation == "model" & term == "sigma", meanonly
+local sigma_male = r(mean)
+
+restore
+
+
+*------------------------------------------------------------*
+* 2. Set 2018 EU-SILC upper wage bound
+*------------------------------------------------------------*
+
+local max_wage = 17.15224 //in Euros, SILC year 2018 
+
+
+*------------------------------------------------------------*
+* 3. Draw initial random wage error
+*------------------------------------------------------------*
+
+capture drop temp_silc_u_1
+
+gen double temp_silc_u_1 = ///
+    rnormal(0, `sigma_male') ///
+    if dgn == 1 & temp_silc_lnw_1 != .
+
+label variable temp_silc_u_1 ///
+    "Random wage error from EU-SILC model, men"
+
+
+*------------------------------------------------------------*
+* 4. Calculate initial stochastic hourly wage
+*------------------------------------------------------------*
+
+capture drop temp_silc_wage_1
+
+gen double temp_silc_wage_1 = ///
+    exp(temp_silc_lnw_1 + temp_silc_u_1) ///
+    if dgn == 1 & temp_silc_lnw_1 != .
+
+label variable temp_silc_wage_1 ///
+    "Stochastic hourly wage, men"
+
+
+*------------------------------------------------------------*
+* 5. Check initial draws
+*------------------------------------------------------------*
+
+* Total number of predicted wages
+count if dgn == 1 ///
+    & temp_silc_lnw_1 != .
+
+local n_total = r(N)
+
+
+* Number below 0.5 * minimum wage
+count if dgn == 1 ///
+    & temp_silc_lnw_1 != . ///
+    & temp_silc_wage_1 < 0.5 * mw_hour
+
+local n_below = r(N)
+
+
+* Number above 2018 EU-SILC P99
+count if dgn == 1 ///
+    & temp_silc_lnw_1 != . ///
+    & temp_silc_wage_1 > `max_wage'
+
+local n_above = r(N)
+
+
+* Total number outside the bounds
+local n_outside = `n_below' + `n_above'
+
+
+display "--------------------------------------------------"
+display "Men: total predicted wages = `n_total'"
+display "Men: initial draws below 0.5*MW = `n_below'"
+display "Men: initial draws above EU-SILC P99 = `n_above'"
+display "Men: initial draws outside bounds = `n_outside'"
+display "Men: percentage below 0.5*MW = " ///
+    100 * `n_below' / `n_total'
+display "Men: percentage above EU-SILC P99 = " ///
+    100 * `n_above' / `n_total'
+display "Men: lower bound = 0.5*MW"
+display "Men: upper bound = `max_wage' euros/hour"
+display "--------------------------------------------------"
+
+putexcel set "$results_wi/wage_imputation_checks.xlsx", ///
+    sheet("Imputation_from_EU-SILC_Men", replace) modify
+
+putexcel A1 = ("Measure") B1 = ("Value")
+putexcel A2 = ("Total predicted wages") B2 = (`n_total')
+putexcel A3 = ("Initial draws below 0.5*MW") B3 = (`n_below')
+putexcel A4 = ("Initial draws above EU-SILC P99") B4 = (`n_above')
+putexcel A5 = ("Initial draws outside bounds") B5 = (`n_outside')
+putexcel A6 = ("Percentage below 0.5*MW") B6 = (100 * `n_below' / `n_total')
+putexcel A7 = ("Percentage above EU-SILC P99") B7 = (100 * `n_above' / `n_total')
+putexcel A8 = ("Lower bound") B8 = ("0.5*MW")
+putexcel A9 = ("Upper bound (euros/hour)") B9 = (`max_wage')
+
+*------------------------------------------------------------*
+* 6. Redraw until wage falls within both bounds
+*------------------------------------------------------------*
+
+local n_redraws = 0
+
+while 1 {
+
+    * Identify observations requiring a redraw
+    capture drop _redraw
+
+    gen byte _redraw = ///
+        dgn == 1 ///
+        & temp_silc_lnw_1 != . ///
+        & (temp_silc_wage_1 < 0.5 * mw_hour ///
+        | temp_silc_wage_1 > `max_wage')
+
+    quietly count if _redraw
+    local n = r(N)
+
+    * Stop when no observations require a redraw
+    if `n' == 0 {
+        continue, break
+    }
+
+    * Add number of observations being redrawn
+    local n_redraws = `n_redraws' + `n'
+
+    * Draw a new random wage error
+    replace temp_silc_u_1 = ///
+        rnormal(0, `sigma_male') ///
+        if _redraw
+
+    * Recalculate the wage using the new random error
+    replace temp_silc_wage_1 = ///
+        exp(temp_silc_lnw_1 + temp_silc_u_1) ///
+        if _redraw
+
+    drop _redraw
+}
+
+*------------------------------------------------------------*
+* 7. Final checks
+*------------------------------------------------------------*
+
+* Final number below 0.5 * minimum wage
+count if dgn == 1 ///
+    & temp_silc_lnw_1 != . ///
+    & temp_silc_wage_1 < 0.5 * mw_hour
+
+local n_final_below = r(N)
+
+
+* Final number above EU-SILC P99
+count if dgn == 1 ///
+    & temp_silc_lnw_1 != . ///
+    & temp_silc_wage_1 > `max_wage'
+
+local n_final_above = r(N)
+
+
+display "--------------------------------------------------"
+display "Men: final draws below 0.5*MW = `n_final_below'"
+display "Men: final draws above EU-SILC P99 = `n_final_above'"
+display "Men: total number of redraws = `n_redraws'"
+display "Men: upper bound = `max_wage' euros/hour"
+display "--------------------------------------------------"
+
+
+*============================================================*
+* Wage checks
+*============================================================*
+
+* Residual SDs from the Heckman models
+display "Female residual SD (log wages) = " %9.6f `sigma_female'
+display "Male residual SD (log wages)   = " %9.6f `sigma_male'
+
+* Deterministic predicted log wages: mean and SD
+display "FEMALE: deterministic predicted log wages"
+summarize temp_silc_lnw_0
+
+display "MALE: deterministic predicted log wages"
+summarize temp_silc_lnw_1
+
+* Deterministic wages in euros
+capture drop temp_silc_det_wage_0 temp_silc_det_wage_1
+
+generate double temp_silc_det_wage_0 = exp(temp_silc_lnw_0) ///
+    if !missing(temp_silc_lnw_0)
+
+generate double temp_silc_det_wage_1 = exp(temp_silc_lnw_1) ///
+    if !missing(temp_silc_lnw_1)
+
+display "FEMALE: deterministic wages in euros"
+summarize temp_silc_det_wage_0
+
+display "MALE: deterministic wages in euros"
+summarize temp_silc_det_wage_1
+
+* Final stochastic wages in euros
+display "FEMALE: final simulated wages in euros"
+summarize temp_silc_wage_0
+
+display "MALE: final simulated wages in euros"
+summarize temp_silc_wage_1
+
+*============================================================*
+* Wage checks: export results to Excel
+*============================================================*
+
+* Deterministic predicted log wages
+quietly summarize temp_silc_lnw_0
+local det_log_sd_f = r(sd)
+
+quietly summarize temp_silc_lnw_1
+local det_log_sd_m = r(sd)
+
+* Deterministic wages in euros
+capture drop temp_silc_det_wage_0 temp_silc_det_wage_1
+
+generate double temp_silc_det_wage_0 = exp(temp_silc_lnw_0) ///
+    if !missing(temp_silc_lnw_0)
+
+generate double temp_silc_det_wage_1 = exp(temp_silc_lnw_1) ///
+    if !missing(temp_silc_lnw_1)
+
+quietly summarize temp_silc_det_wage_0
+local det_mean_f = r(mean)
+local det_sd_f   = r(sd)
+
+quietly summarize temp_silc_det_wage_1
+local det_mean_m = r(mean)
+local det_sd_m   = r(sd)
+
+* Final stochastic wages in euros
+quietly summarize temp_silc_wage_0
+local stoch_mean_f = r(mean)
+local stoch_sd_f   = r(sd)
+
+quietly summarize temp_silc_wage_1
+local stoch_mean_m = r(mean)
+local stoch_sd_m   = r(sd)
+
+*============================================================*
+* Export table to Excel
+*============================================================*
+
+putexcel set "$results_wi/wage_imputation_checks.xlsx", sheet("Residual_SD", replace) modify
+	
+putexcel A1 = ("Statistic") ///
+         B1 = ("Women") ///
+         C1 = ("Men")
+
+* 1. Deterministic log-wage SD
+putexcel A2 = ("Deterministic log-wage SD") ///
+         B2 = (`det_log_sd_f') ///
+         C2 = (`det_log_sd_m')
+
+* 2. Residual SD
+putexcel A3 = ("Residual SD (log-wage model)") ///
+         B3 = (`sigma_female') ///
+         C3 = (`sigma_male')
+
+* 3. Deterministic wage SD
+putexcel A4 = ("Deterministic wage SD (EUR)") ///
+         B4 = (`det_sd_f') ///
+         C4 = (`det_sd_m')
+
+* 4. Final stochastic wage SD
+putexcel A5 = ("Final stochastic wage SD (EUR)") ///
+         B5 = (`stoch_sd_f') ///
+         C5 = (`stoch_sd_m')
+
+* 5. Deterministic wage mean
+putexcel A6 = ("Deterministic wage mean (EUR)") ///
+         B6 = (`det_mean_f') ///
+         C6 = (`det_mean_m')
+
+* 6. Final stochastic wage mean
+putexcel A7 = ("Final stochastic wage mean (EUR)") ///
+         B7 = (`stoch_mean_f') ///
+         C7 = (`stoch_mean_m')
+
+* Format numeric values
+//putexcel B2:C7, nformat("0.000000")
+
+display "Excel file saved: ${results_wi}/wage_imputation_checks.xlsx"
+
+***********************************************
+* Graph of SILC-predicted wage vs. observed wage
+* Final stochastic predictions after redraws
+***********************************************
+
+/*!Important! convert back to national currency*/
+
+replace temp_silc_wage_0 = temp_silc_wage_0* $exchange_rate
+replace temp_silc_wage_1 = temp_silc_wage_1* $exchange_rate
+
+sum temp_silc_wage_0
+sum temp_silc_wage_1
+
+
+foreach gender in 0 1 {
+
+    ************************************************
+    * Scatterplot: observed vs. SILC prediction
+    ************************************************
+
+    twoway ///
+        (scatter temp_silc_wage_`gender' temp_obs_wage ///
+            if dgn==`gender' & !missing(temp_silc_wage_`gender', temp_obs_wage)) ///
+        (line temp_obs_wage temp_obs_wage ///
+            if dgn==`gender' & !missing(temp_silc_wage_`gender', temp_obs_wage)), ///
+        title("Gross Hourly Wage") ///
+        xtitle("Observed wage, PLN") ///
+        ytitle("SILC-predicted wage, PLN")
+
+    graph export ///
+    "$results_wi/all/wages_scatter_euromod_silc_`gender'.png", ///
+    as(png) replace
+
+
+    ************************************************
+    * Histogram: observed vs. SILC prediction
+    ************************************************
+
+    local subtitle = cond(`gender'==0, "Women", "Men")
+
+    twoway ///
+        (histogram temp_obs_wage ///
+            if dgn==`gender' & ///
+            !missing(temp_obs_wage, temp_silc_wage_`gender') & ///
+            temp_obs_wage<60, ///
+            width(0.5) lcolor(gs12) fcolor(gs12)) ///
+        (histogram temp_silc_wage_`gender' ///
+            if dgn==`gender' & ///
+            !missing(temp_obs_wage, temp_silc_wage_`gender') & ///
+            temp_silc_wage_`gender'<60, ///
+            width(0.5) fcolor(none) lcolor(red)), ///
+        legend(order(1 "EUROMOD observed wage" 2 "Stochastic prediction using EU-SILC") size(small)) ///
+        title("Gross Hourly Wage (Level)") ///
+        subtitle("`subtitle'") ///
+        xtitle("PLN")
+
+   graph export ///
+    "$results_wi/all/wages_hist_euromod_silc_`gender'.png", ///
+    as(png) replace
+
+} // end of gender loop
+
+*=======================================================================
+*           wage imputations
+*=======================================================================
+
+*------------------------------------------------------------
+* // @@@ WAGE IMPUTATION METHOD #wage1 @@@
+* make predicted wage=yivwg for everyone
+*------------------------------------------------------------	
+* we are using SILC based prediction with top floor 
+replace yivwg=temp_silc_wage_0 if dgn==0   	     //For female, make predicted wage=yivwg (yivwg: name for predicted hourly wage in Euromod)
+replace yivwg=temp_silc_wage_1 if dgn==1   	     //For male, make predicted wage=yivwg (yivwg: name for predicted hourly wage in Euromod)
+
+recode yivwg (.=-1)												//not-wages as -1
+
+su temp_obs_wage yivwg if temp_work==1 & temp_heckman==1 & yivwg!=-1
+
+bysort dgn:su temp_obs_wage yivwg if temp_work==1 & temp_heckman==1 & yivwg!=-1
+
+count if missing(yivwg)
+count if missing(temp_obs_wage)
+
+save afterheckman,replace
+
+/*============================================================*
+* DIAGNOSTIC: wages without random errors
+* Does NOT permanently change the original simulated wages
+*============================================================*
+
+* Save the original simulated wages
+tempvar wage_original_0 wage_original_1
+generate double `wage_original_0' = temp_silc_wage_0
+generate double `wage_original_1' = temp_silc_wage_1
+
+* Create deterministic wages, respecting the existing bounds
+generate double temp_test_wage_0 = exp(temp_silc_lnw_0)
+generate double temp_test_wage_1 = exp(temp_silc_lnw_1)
+
+replace temp_test_wage_0 = 0.5 * mw_hour ///
+    if temp_test_wage_0 < 0.5 * mw_hour ///
+    & !missing(temp_test_wage_0)
+
+replace temp_test_wage_0 = `max_wage' ///
+    if temp_test_wage_0 > `max_wage' ///
+    & !missing(temp_test_wage_0)
+
+replace temp_test_wage_1 = 0.5 * mw_hour ///
+    if temp_test_wage_1 < 0.5 * mw_hour ///
+    & !missing(temp_test_wage_1)
+
+replace temp_test_wage_1 = `max_wage' ///
+    if temp_test_wage_1 > `max_wage' ///
+    & !missing(temp_test_wage_1)
+
+* Compare wage distributions
+display "Original female wages"
+summarize `wage_original_0'
+
+display "Deterministic female wages"
+summarize temp_test_wage_0
+
+display "Original male wages"
+summarize `wage_original_1'
+
+display "Deterministic male wages"
+summarize temp_test_wage_1
+
+*============================================================*
+* END OF WAGE DIAGNOSTIC
+*============================================================*
+*/
+
 *--------------------------------------------------------------------------------------------------------------------------
 *Drop individuals outside of flexible households (in "singles"' or couples' households)
 *For the ease of running EUROMOD
@@ -3130,7 +4236,7 @@ and drop anything that does not match this simple household structure*/
 use afterheckman,clear
 //already problematic with lhw_f vbl
 duplicates report idperson  //count how many unique individuals there are
-di r(unique_value) //50581 obs  
+di r(unique_value)
 
 bysort idhh: egen temp_with_singles=total(temp_singles), missing  //missing as 0
 replace temp_with_singles=(temp_with_singles>0)   //dummy of at least one family member is "singles"
@@ -3138,7 +4244,7 @@ replace temp_with_singles=(temp_with_singles>0)   //dummy of at least one family
 bysort idhh: egen temp_with_couples=total(temp_couples), missing
 replace temp_with_couples=(temp_with_couples>0)   //dummy of at least one family member is "couples"
 
-count if temp_singles==1 & temp_n_ch>0 //1,029 obs 
+count if temp_singles==1 & temp_n_ch>0 
 
 //check whether a not flexible individual can have temp_with_couples=1 and temp_with_singles=1 at the same time 
 su dag if temp_with_singles==1 &temp_with_couples==1 &temp_not_flexible==1  
@@ -3146,20 +4252,20 @@ tab les if temp_with_singles==1 &temp_with_couples==1 &temp_not_flexible==1  //t
 ***
 su temp_singles temp_couples temp_not_flexible if temp_with_singles==1 &temp_with_couples==1  //this shows singles, couples, and not flexible individuals can all live together
 
-count if temp_with_singles==1 &temp_with_couples==1  //8,550 obs
+count if temp_with_singles==1 &temp_with_couples==1  
 
 //count if there are more than one flexible workers (lone parent+child aged between 16 and 18 and not student) in a "singles"' household
 gen worker_count=(temp_not_flexible==0)
 bysort idhh: egen number_workers_singleshh=total(worker_count) if temp_singles==1, missing
 su number_workers_singles
-count if number_workers_singleshh>1 & temp_singles==1   // 4,012 obs
+count if number_workers_singleshh>1 & temp_singles==1  
 duplicates report idhh if number_workers_singleshh>1 & temp_singles==1  
 
 //check there are no more than TWO flexible workers in a "COUPLES"' household
 bysort idhh: egen number_workers_coupleshh=total(worker_count) if temp_couples==1, missing
 su number_workers_couples
-count if number_workers_coupleshh>2 & temp_couples==1 //1,006 obs 
-drop if number_workers_coupleshh>2 & temp_couples==1 //DP: keep them to save sample size  ???
+count if number_workers_coupleshh>2 & temp_couples==1 
+drop if number_workers_coupleshh>2 & temp_couples==1 
 duplicates report idperson  //count how many unique individuals there are
 di r(unique_value) //49575 obs 
 
@@ -3172,7 +4278,7 @@ di r(unique_value)  //49575 obs
 assert number_workers_coupleshh>=2 if temp_couples==1
 
 //dropping mixed hholds with singles and couples 
-count if temp_with_singles==1 &temp_with_couples==1 // 8,242 obs
+count if temp_with_singles==1 &temp_with_couples==1 
 drop if temp_with_singles==1 &temp_with_couples==1  //to remove "mixed hhs" (hhs who are flexible singles but live with flexible couples,
 // or hhs who are flexible couples but live with flexible singles)
 duplicates report idperson  //count how many unique individuals there are
@@ -3279,12 +4385,15 @@ forvalues m=0/$n_workchoices {
 
 
 drop partner_temp_bracket* 
+
 *------------------------------------------------------------
 * Earnings
 *------------------------------------------------------------	
+/*
 cap drop yem yse 
 gen yem = yempj + yemtj
 gen yse = yseag + ysebs
+
 gen temp_em=(yem>yse |(yem==yse & yem!=0))  //assign income to be employed income or self-employed income depending on whether yem>=yse for workers
 gen temp_se=(yse>yem)   //assign income to be employed income or self-employed income depending on whether yem>yse for workers
 
@@ -3315,6 +4424,76 @@ gen temp_yem=yem
 gen temp_yse=yse
 drop yem yse
 *NOTE: for both the actual and counter-factural states, yem and yse are computed using wage*discretised hours of work. This now holds automatically because wage is generated as income/discritized hours
+*/
+
+* 1. Classify individuals by their main income source
+
+cap drop yem yse 
+gen yem = yempj + yemtj
+gen yse = yseag + ysebs
+
+gen temp_em = (yem > yse | (yem == yse & yem != 0))
+gen temp_se = (yse > yem)
+gen temp_nonworker = (yem == 0 & yse == 0)
+
+assert temp_em == (1 - temp_se) if yem != 0 | yse != 0
+assert temp_em + temp_se + temp_nonworker == 1
+
+
+* 2. Calculate earnings under each counterfactual alternative
+
+display "Female part-time wage coefficient: " `b_pt_female'
+display "Male part-time wage coefficient: " `b_pt_male'
+display "Female exponentiated PT coefficient: " exp(`b_pt_female')
+display "Male exponentiated PT coefficient: " exp(`b_pt_male')
+
+forvalues m = 0/$n_workchoices {
+    forvalues f = 0/$n_workchoices {
+
+        * Start with baseline hourly wage
+        gen double temp_wage_`m'`f' = yivwg
+
+        * Apply part-time wage adjustment (<25 hours)
+        replace temp_wage_`m'`f' = yivwg * exp(`b_pt_female') if dgn == 0 & inrange(lhw_`m'`f', 1, 25) & yivwg > 0
+        replace temp_wage_`m'`f' = yivwg * exp(`b_pt_male')   if dgn == 1 & inrange(lhw_`m'`f', 1, 25) & yivwg > 0
+
+
+        * Initialise earnings variables
+        gen double yem_`m'`f' = .
+        gen double yse_`m'`f' = .
+
+
+        * Employed workers
+        replace yem_`m'`f' = temp_wage_`m'`f' * lhw_`m'`f' * 4.3  if temp_em == 1
+        replace yse_`m'`f' = 0 if temp_em == 1
+
+
+        * Self-employed workers
+        replace yse_`m'`f' = temp_wage_`m'`f' * lhw_`m'`f' * 4.3  if temp_se == 1
+        replace yem_`m'`f' = 0 if temp_se == 1
+
+
+        * Non-workers: assign counterfactual earnings to employment
+        replace yem_`m'`f' = temp_wage_`m'`f' * lhw_`m'`f' * 4.3 if temp_nonworker == 1
+        replace yse_`m'`f' = 0 if temp_nonworker == 1
+    }
+}
+
+
+* 3. Preserve actual earnings and remove original variables
+
+gen temp_yem = yem
+gen temp_yse = yse
+
+drop yem yse
+
+
+* NOTE:
+* Actual earnings are preserved in temp_yem and temp_yse.
+* Counterfactual earnings are calculated using the
+* alternative-specific hourly wage and discretised hours.
+* The part-time wage adjustment is applied only to
+* alternatives involving 1-25 working hours.
 
 
 *-----------------------------------------------------------------------------------
@@ -3442,42 +4621,13 @@ assert temp_choicehh==. if temp_not_flexible==1
 // @@@ BENEFITS COUNTERFACTUAL ALLOCATION: ASSUMPTION #2(A) @@@
 /*SIMULATED BENEFITS:
 Do not worry about them as EUROMOD calculates
-the right amount in all choices, given other variables are set correctly.
+the right amount in all choices, given other variables are set correctly.*/
 
-*the code below is not relevant for PL 
-*Notes about bunct_s (unemployment benefit (JSA)): PARTLY SIMULATED, i.e. IT IS SIMULATED BUT THE SIMULATION TAKES SOME VALUES FROM THE DATA. YOU CAN CONSIDER THAT AS "SIMULATED"
-//check which variables are used to simulate and manipulate those variables rather than the bunct_s per se, to make bunct_s=0:
-preserve
-keep id* les bunct
-rename les temp_les
-rename bunct temp_bunct
-save les_bunct,replace //store the original les and bunct for future use if needed
-restore
-replace les=5 if temp_singles==1|temp_couples==1
-replace bunct=0 if temp_singles==1|temp_couples==1
-*/
 
 // @@@ BENEFITS COUNTERFACTUAL ALLOCATION: ASSUMPTION #2(B1) @@@
 /*BENEFITS NOT SIMULATED, COMPATIBLE WITH A WORKING CONDITION BUT DEPEND ON YEM\LHW:
 Set them to zero (Otherwise they are positive only in the observed choice and not modelled in the other choices, 
 and this creates a bias in the estimates of the utility function).*/
-/*Italy 
-drop if (bmals>0|bmase>0)& lhw==0 & (temp_singles==1|temp_couples==1) // bmals:Maternity payments (lump sum); bmase:Maternity payments (only self emp).
-duplicates report temp_idorigperson2  //count how many unique individuals there are
-di r(unique_value)
-
-replace bsa00=0 if temp_singles==1|temp_couples==1   //Social assistance(Minimum Insertion Income )
-replace bsa01=0 if temp_singles==1|temp_couples==1   //Social assistance (Basic Needs Debit Card )
-*/
-/*UK
-replace bot=0 if temp_singles==1|temp_couples==1   //other benefits
-drop if (bmaer>0|bmana>0)& lhw==0 & (temp_singles==1|temp_couples==1) // bmaer: Statutory maternity pay; bmana: Maternity Allowance (Only 40 obs are dropped from the original whole sample)
-*Notes about maternity leave:
-// Assume that one who receives at least one of the these benefits (Statutory maternity pay (bmaer) or Maternity Allowance (bmana)) 
-//as being on maternity leave but think of them as “working”.
-*/
-
-/*DP: No such benefits in HU (materinity ones are simulated)*/
 
 /*PL: 
 fre bcc	//Supplement to the family allowance for parents who take unpaid childcare leave to care for a young child.
@@ -3488,22 +4638,11 @@ fre ysv	//severance payment
 foreach var in bcc bchunlp bma ysv {
 replace `var'=0 if temp_singles==1|temp_couples==1   
 } 
-/*(488 real changes made)
-(0 real changes made)
-(4,236 real changes made)
-(20 real changes made)
-*/
+
 
 // @@@ BENEFITS COUNTERFACTUAL ALLOCATION: ASSUMPTION #2(B2) @@@
 /*BENEFITS NOT SIMULATED, NOT COMPATIBLE WITH A WORKING CONDITION AND DO NOT DEPEND ON YEM\LHW:
 Set them equal to the amount in the observed choice.*/
-/* HU: 
-bed: education related income (oktatással kapcsolatos támogatás)
-bho: housing benefit
-botre: other regular benefits - N/A in the dataset 
-bfaot: other family benefits (includes maternity allowance, child care fee and nursing fee) - N/A in the dataset 
-*/
-
 /*PL: 
 fre bsaot //neither permanent nor temporary social assistance ==> granted once or occasionally for specific urgent needs
 fre bed	//scholarships
@@ -3520,41 +4659,9 @@ drop mean_`var'
 /*
 BENEFITS NOT SIMULATED, NOT COMPATIBLE WITH A WORKING CONDITION AND AN INDIVIDUAL RECEIVES THEM IN THE OBSERVED CHOICE (E.G. A DISABILITY BENEFIT):
 Exclude this individual from the sample used for labour supply estimates because it means that, in the observed choice, the individual
-has some charateristics incompatible with a working condition
-*/
-/* Italy 
-drop if bunct01>0 & (temp_singles==1|temp_couples==1)  //Unemployment benefit (Cassa Integrazione Guadagni)
-drop if bunct02>0 & (temp_singles==1|temp_couples==1)  //Unemployment benefit (Indennita' di Disoccupazione - Mobilita')
-drop if bunst>0 & (temp_singles==1|temp_couples==1)  //Unemployment benefit s.t. training
-drop if yunsv>0 & (temp_singles==1|temp_couples==1)  //Severance pay (Liquidazioni da lavoro - TFR)
-duplicates report temp_idorigperson2  //count how many unique individuals there are
-di r(unique_value)
-*/
-/*UK
-drop if bedes>0 & (temp_singles==1|temp_couples==1) //Student payments
-drop if bedsl>0 & (temp_singles==1|temp_couples==1) //Student Loan
-drop if bdioa>0 & (temp_singles==1|temp_couples==1) //Attendance allowance
-drop if bdisc>0 & (temp_singles==1|temp_couples==1) //Disability living allowance
-drop if bdimb>0 & (temp_singles==1|temp_couples==1) //Disability living (mobility) allowance
-drop if bdiscwa>0 & (temp_singles==1|temp_couples==1) //PIP living allowance
-drop if bdimbwa>0 & (temp_singles==1|temp_couples==1) // PIP mobility
+has some charateristics incompatible with a working condition*/
 
-drop if bdict0117>0 & (temp_singles==1|temp_couples==1) //Incapacity Benefit 2017
-drop if bdict0118>0 & (temp_singles==1|temp_couples==1) //Incapacity Benefit 2018
-drop if bdict0217>0  & (temp_singles==1|temp_couples==1) //Contributory ESA 2017
-drop if bdict0218>0  & (temp_singles==1|temp_couples==1) //Contributory ESA 2018
-
-drop if bdiwi>0 & (temp_singles==1|temp_couples==1) //Industrial injuries pension
-drop if bcrdi>0 & (temp_singles==1|temp_couples==1) //Invalid care allowance
-drop if bdisv>0 & (temp_singles==1|temp_couples==1) //Severe disablement allowance
-drop if bhlwk>0 & (temp_singles==1|temp_couples==1)  //Statutory sick pay
-drop if buntr>0 & (temp_singles==1|temp_couples==1) //Training allowance
-*/
-
-/*HU: only pdi - disability pension -  could be classified as such  
-drop if pdi>0 & (temp_singles==1|temp_couples==1) */
-
-/*PL: all pensions are compatible with working condition but their earnings are (strictly) limited and may affect their pension. Not sure how to account for that because they are not simulated.  
+/*PL: all pensions are compatible with working condition but earnings they may receive are (strictly) limited and may affect their pension. Not sure how to account for that because they are not simulated.  
 ==> opted for removing people on disability pensions completely 
 fre pdi00 //Disability pension (agricultural and non-agricultural)
 fre pdinw //Social pension
@@ -3564,7 +4671,7 @@ fre poaot //pension : old age : other
 fre psu00 //Survivors pension (agricultural and non-agricultural)
 fre pyr	//Pre-retirement allowance and benefit
 */
-drop if pdi00>0 | pdinw>0 & (temp_singles==1|temp_couples==1) //(5,896 observations deleted)
+drop if (pdi00>0 | pdinw>0) & (temp_singles==1|temp_couples==1) 
 
 /////////////////////////////////////////////////////////////
 //Now after benefit correction, check data structure again //
@@ -3593,24 +4700,9 @@ drop mean_choicehh
 
 
 /*
-//@@@ tax compliance assumption #1@@@
-//assume full tax compliance, set yseev and ysenr to 0 and hence set TCA  off in EUROMOD
-//NOTE: an additional step to finish this assumption is to set TCA off which means adding -extSwitch "TCA=off" in the command to run EUROMOD later
-//      Without this additional step, EUROMOD will still keep the defualt setting, i.e. TCA is on. 
-//replace yseev=0 
-//replace ysenr=0
-
-//@@@ tax compliance assumption #2@@@
-//assume no full tax compliance, fill in yseev, ysenr
-//replace yseev=0.5*yse  //50% SE income reported to tax authority under no full tax compliance
-//replace ysenr=0.5*yse  //50% SE income not reported to tax authority under no full tax compliance
-gen ratio_yseev=yseev/(yseev+ysenr)   //this is how the ratio of total se income reported to tax authority (assume this to be the same in every alternative for the same individual)
-gen ratio_ysenr=ysenr/(yseev+ysenr)   //this is how the ratio of total se income not reported to tax authority (assume this to be the same in every alternative for the same individual)
-replace yseev=ratio_yseev*yse if yseev!=0|ysenr!=0
-replace ysenr=ratio_ysenr*yse if yseev!=0|ysenr!=0
-assert yseev!=.
-assert ysenr!=.
+//@@@ tax compliance assumptions - N/A as no TCA add-on 
 */
+
 
 *------------------------------------------------------------
 * Store information not for EUROMOD for later use
@@ -3620,12 +4712,12 @@ keep id* temp*
 save temp_file.dta, replace
 restore
 duplicates report temp_idorigperson2  //count how many unique individuals there are
-di r(unique_value) //27463
+di r(unique_value) 
 assert temp_singles_indep+temp_singles_dep+temp_couples+temp_not_flexible==1
-count if temp_singles_indep==1&temp_choicehh==1 //3,192
-count if temp_singles_dep==1 &temp_choicehh==1 //1,457
-count if temp_couples==1 &temp_choicehh==1 //11,388
-count if temp_not_flexible==1&temp_choicehh==1 //0
+count if temp_singles_indep==1&temp_choicehh==1 
+count if temp_singles_dep==1 &temp_choicehh==1 
+count if temp_couples==1 &temp_choicehh==1 
+count if temp_not_flexible==1&temp_choicehh==1 
 
 /*VERY IMPORTANT: PL model does not use yem and yse as other models do. PL splits these income by type because different tax regimes are applied to different types of earnings  
 This needs to be chnaged before data enters the model otherwise there will be no diferences in earnings by alternatives */
@@ -3673,7 +4765,21 @@ drop number*  partner_dgn _est* //ratio*
 * make predicted wage=yivwg only for non-workers 
 *(before this yivwg=predicted wage for everyone)
 ****************************************************	
-replace yivwg=temp_obs_wage if temp_em==1|temp_se==1 //for workers used for the Heckman estimation, wages=actual wages
+/*
+sum yivwg
+count if missing(yivwg)
+
+sum temp_obs_wage
+sum temp_obs_wage if temp_em==1|temp_se==1
+count if temp_obs_wage==0 & temp_em==1|temp_se==1
+count if missing(temp_obs_wage) & temp_em==1|temp_se==1
+
+replace yivwg=temp_obs_wage if !missing(temp_obs_wage) & temp_obs_wage>0 /*& (temp_em==1|temp_se==1)*/ //for workers used for the Heckman estimation, wages=actual wages
+
+count if missing(yivwg)
+count if yivwg <=0 
+
+
 /*
 //for workers' all states, assume all income are employed income or self-employed income depending which is their major income source in their actual state
 replace yem=yivwg*lhw*4.3 if temp_em==1		   
@@ -3704,6 +4810,51 @@ replace yempj=yivwg*lhw*4.3 if temp_nonworker==1	&temp_choice==0
 replace yemtj=yivwg*lhw*4.3 if temp_nonworker==1	&temp_choice==0  
 *end of correction 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+*/
+
+* 1. Replace predicted wages with observed wages for workers
+
+replace yivwg = temp_obs_wage if temp_obs_wage < . & ///
+    (temp_em == 1 | temp_se == 1)
+
+
+* 2. Calculate actual earnings for workers
+
+* Employed workers
+replace yempj = yivwg * lhw * 4.3 if temp_em == 1 & yempj > 0
+replace yemtj = yivwg * lhw * 4.3 if temp_em == 1 & yemtj > 0
+replace yseag = 0 if temp_em == 1
+replace ysebs = 0 if temp_em == 1
+
+* Self-employed workers
+replace yseag = yivwg * lhw * 4.3 if temp_se == 1 & yseag > 0
+replace ysebs = yivwg * lhw * 4.3 if temp_se == 1 & ysebs > 0
+replace yempj = 0 if temp_se == 1
+replace yemtj = 0 if temp_se == 1
+
+
+* 3. Calculate earnings for non-workers' counterfactual states
+
+* Non-workers choosing non-work (choice 0)
+replace yempj = 0 if temp_nonworker == 1 & temp_choice == 0
+replace yemtj = 0 if temp_nonworker == 1 & temp_choice == 0
+replace yseag = 0 if temp_nonworker == 1 & temp_choice == 0
+replace ysebs = 0 if temp_nonworker == 1 & temp_choice == 0
+
+* Non-workers choosing the first work alternative (30 hours)
+* Apply the part-time wage adjustment where relevant
+replace yempj = yivwg * exp(`b_pt_female') * lhw * 4.3 if temp_nonworker == 1 & temp_choice != 0 & dgn == 0 & inrange(lhw, 1, 25) & yivwg > 0
+replace yempj = yivwg * exp(`b_pt_male') * lhw * 4.3   if temp_nonworker == 1 & temp_choice != 0 & dgn == 1 & inrange(lhw, 1, 25) & yivwg > 0
+
+* Other working alternatives: use baseline predicted wage
+replace yempj = yivwg * lhw * 4.3 if temp_nonworker == 1 & temp_choice != 0 & lhw > 25
+
+replace yemtj = 0 if temp_nonworker == 1
+replace yseag = 0 if temp_nonworker == 1
+replace ysebs = 0 if temp_nonworker == 1
+
+
+* Remove temporary variables and save
 
 drop temp*                                                 //This is because as per EUROMOD conventions, some variables should not appear in the input database.
 sort idhh idperson
