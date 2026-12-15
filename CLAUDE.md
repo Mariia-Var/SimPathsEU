@@ -210,6 +210,7 @@ JUnit 5 + Mockito. Tests in `src/test/java/simpaths/`:
 - `data/CoefficientDrawTest` — the scale-robust coefficient draw (`Parameters.bootstrapScaleRobust`): when commons-math refuses a badly scaled covariance matrix as singular, the same N(β, V) is drawn on the correlation scale (`documentation/coefficient_draw_scale_robust.md`)
 - `data/StatePensionAgeScheduleTest` — state pension age tables: every country loads, PL and ES ages match the estimation, years outside the table, missing file, sheet or column
 - `model/RetirementAlignmentTest` — the retirement target population (aged `MIN_AGE_TO_RETIRE` or older, with a labour status)
+- `model/ItCouplesRegionTermsTest` — IT's couples labour-supply region terms (`North_k`, `South_Islands_k`): in each alternative k = 10 × male band + female band, only that alternative's term is on
 - `integrationtest/SimPathsIntegrationTestBase` — the shared, country-agnostic machinery; a country test is a subclass naming only its two configs
 - `integrationtest/RunSimPathsPLIntegrationTest` — end-to-end run for **Poland**, `config/test_create_database_PL.yml` + `config/test_run_PL.yml` (`trainingFlag: true`)
 - `integrationtest/RunSimPathsESIntegrationTest` — the same run for **Spain**, `config/test_create_database_ES.yml` + `config/test_run_ES.yml` (`trainingFlag: true`)
